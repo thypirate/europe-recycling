@@ -19,6 +19,29 @@ Each dot represents a country. Its size and colour reflect the national municipa
 | Yellow       | 20–35% |
 | Orange       | 10–20% |
 | Red          | < 10%  |
+| Grey         | No data |
+
+A missing rate is not a zero. Liechtenstein has no municipal rate in the
+source, so its dot is grey, the tooltip says "No data" and the sidebar says
+"Unranked". A rate of 0% would still be red and ranked.
+
+Belgium, Czechia, Bulgaria and Switzerland have no packaging rates in the
+source. Their plastic, paper and glass values are `null` and the sidebar
+shows "No data" without a bar. If two countries have the same municipal
+rate, they share the same rank.
+
+Municipal data and packaging data can come from different years. The sidebar
+shows each year next to its own metric, and says "year unknown" when the
+source note gives no year for the packaging data. Bar widths are capped at
+100%, so reported values above 100% (Iceland paper, Slovenia glass) stay
+inside the track and keep their printed number.
+
+Click a country dot, or choose a country from the list on the first screen.
+The **Load 3D globe** button loads the 3D view on demand. The globe has
+**Pause rotation** and **Reset view** buttons, and it starts without rotation
+when the browser asks for reduced motion. If the browser has no WebGL, the
+page says so and keeps the country list. If the globe fails to load, an error
+message replaces only the globe.
 
 ### What about the arcs you say?
 
@@ -48,7 +71,16 @@ npm ci
 npm run dev
 ```
 
-The production build is a single ~2 MB JavaScript bundle, most of which is three.js. That's acceptable for a demo. Code-splitting the globe would be the next step.
+```bash
+npm test        # data tests; no network needed
+npm run lint
+npm run build
+```
+
+The pull request checks in `.github/workflows/check.yml` run the same three
+commands. The deploy workflow stays on `main`.
+
+The production build splits the app into a small entry bundle (~66 kB gzipped) and a separate globe chunk (~517 kB gzipped, mostly three.js) that loads only when the user opens the 3D view.
 
 ## License
 

@@ -1,8 +1,9 @@
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
-import GlobeGL from "react-globe.gl";
+import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import {
   recyclingData,
   getColor,
+  formatRate,
   type CountryRecycling,
 } from "../data/recycling";
 import {
@@ -18,6 +19,15 @@ interface GlobePoint {
   color: string;
   country: CountryRecycling;
 }
+
+// Pinned to the installed three-globe version so the image URLs do not change
+// under the app.
+const EARTH_TEXTURE =
+  "https://unpkg.com/three-globe@2.45.2/example/img/earth-night.jpg";
+const EARTH_BUMP =
+  "https://unpkg.com/three-globe@2.45.2/example/img/earth-topology.png";
+
+const HOME_VIEW = { lat: 50, lng: 10, altitude: 2.2 };
 
 const tooltipStyle: React.CSSProperties = {
   position: "absolute",
@@ -36,38 +46,96 @@ const tooltipStyle: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
+const controlsStyle: React.CSSProperties = {
+  position: "absolute",
+  top: 12,
+  left: 12,
+  display: "flex",
+  gap: 8,
+  zIndex: 2,
+};
+
+const controlButtonStyle: React.CSSProperties = {
+  background: "rgba(10,20,40,0.82)",
+  color: "#fff",
+  border: "1px solid rgba(100,200,255,0.3)",
+  borderRadius: 6,
+  padding: "6px 10px",
+  fontSize: 13,
+  cursor: "pointer",
+};
+
 export default function Globe({
   onSelect,
 }: {
   onSelect: (c: CountryRecycling | null) => void;
 }) {
-  const globeRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const viewSet = useRef(false);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const [hovered, setHovered] = useState<GlobePoint | null>(null);
+  const [reducedMotion] = useState(
+    () =>
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+  );
+  const [rotating, setRotating] = useState(!reducedMotion);
 
   const points: GlobePoint[] = useMemo(
     () =>
       recyclingData.map((c) => ({
         lat: c.lat,
         lng: c.lng,
-        size: 0.4 + (c.recyclingRate ? c.recyclingRate / 100 : 0) * 1.2,
-        color: getColor(c.recyclingRate ? c.recyclingRate : 0),
+        // Point size uses 0 for an unknown rate so the location stays visible;
+        // the colour and the tooltip show that the rate is missing.
+        size: 0.4 + ((c.recyclingRate ?? 0) / 100) * 1.2,
+        color: getColor(c.recyclingRate),
         country: c,
       })),
     [],
   );
 
+  // Size the globe to its container instead of the window.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (!rect) return;
+      const width = Math.round(rect.width);
+      const height = Math.round(rect.height);
+      setSize((prev) =>
+        prev.width === width && prev.height === height
+          ? prev
+          : { width, height },
+      );
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const globe = globeRef.current;
     if (!globe) return;
-    globe.controls().autoRotate = true;
-    globe.controls().autoRotateSpeed = 0.3;
-    globe.controls().enableDamping = true;
-    globe.pointOfView({ altitude: 2.2 }, 0);
-  }, []);
+    const controls = globe.controls();
+    controls.enableDamping = true;
+    controls.autoRotateSpeed = 0.3;
+    controls.autoRotate = rotating && !hovered;
+  }, [rotating, hovered, size.width]);
+
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (!globe || viewSet.current) return;
+    globe.pointOfView(HOME_VIEW, 0);
+    viewSet.current = true;
+  }, [size.width]);
+
+  const resetView = useCallback(() => {
+    globeRef.current?.pointOfView(HOME_VIEW, reducedMotion ? 0 : 800);
+  }, [reducedMotion]);
 
   const handlePointHover = useCallback((point: object | null) => {
     setHovered(point as GlobePoint | null);
-    if (globeRef.current) globeRef.current.controls().autoRotate = !point;
   }, []);
 
   const handleClick = useCallback(
@@ -78,56 +146,74 @@ export default function Globe({
   );
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      <GlobeGL
-        ref={globeRef}
-        width={window.innerWidth}
-        height={window.innerHeight}
-        backgroundColor="rgba(0,0,0,0)"
-        globeImageUrl="//unpkg.com/three-globe/example/img/earth-night.jpg"
-        bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
-        atmosphereColor="#4488ff"
-        atmosphereAltitude={0.18}
-        pointsData={points}
-        pointLat="lat"
-        pointLng="lng"
-        pointAltitude={0.015}
-        pointRadius={(d: object) => (d as GlobePoint).size * 0.35}
-        pointColor={(d: object) =>
-          hovered === (d as GlobePoint) ? "#ffffff" : (d as GlobePoint).color
-        }
-        pointResolution={8}
-        onPointHover={handlePointHover}
-        onPointClick={handleClick}
-        arcsData={WasteTradeArcs}
-        arcStartLat="startLat"
-        arcStartLng="startLng"
-        arcEndLat="endLat"
-        arcEndLng="endLng"
-        arcColor={(d: object) => (d as GlobeArc).color.slice(0, 7)}
-        arcDashLength={0.4}
-        arcDashGap={0.1}
-        arcDashAnimateTime={2000}
-        arcStroke={(d: object) =>
-          Math.max(0.2, Math.min(1.2, Math.sqrt((d as GlobeArc).tonnes / 1000) / 50))
-        }
-        arcLabel={(d: object) => {
-          const a = d as GlobeArc;
-          const kt = (t: number) => `${Math.round(t / 1000).toLocaleString()} kt`;
-          return `<b>${a.label}</b>: ${kt(a.tonnes)}<br/>recovery ${kt(a.recoveryTonnes)} · disposal ${kt(a.disposalTonnes)}<br/><small>Eurostat ${WasteTradeSource.dataset}, ${WasteTradeSource.year}</small>`;
-        }}
-        arcAltitudeAutoScale={0.3}
-      />
+    <div
+      ref={containerRef}
+      style={{ position: "relative", width: "100%", height: "100%" }}
+    >
+      {size.width > 0 && size.height > 0 && (
+        <GlobeGL
+          ref={globeRef}
+          width={size.width}
+          height={size.height}
+          backgroundColor="rgba(0,0,0,0)"
+          globeImageUrl={EARTH_TEXTURE}
+          bumpImageUrl={EARTH_BUMP}
+          atmosphereColor="#4488ff"
+          atmosphereAltitude={0.18}
+          pointsData={points}
+          pointLat="lat"
+          pointLng="lng"
+          pointAltitude={0.015}
+          pointRadius={(d: object) => (d as GlobePoint).size * 0.35}
+          pointColor={(d: object) =>
+            hovered === (d as GlobePoint) ? "#ffffff" : (d as GlobePoint).color
+          }
+          pointResolution={8}
+          onPointHover={handlePointHover}
+          onPointClick={handleClick}
+          arcsData={WasteTradeArcs}
+          arcStartLat="startLat"
+          arcStartLng="startLng"
+          arcEndLat="endLat"
+          arcEndLng="endLng"
+          arcColor={(d: object) => (d as GlobeArc).color.slice(0, 7)}
+          arcDashLength={0.4}
+          arcDashGap={0.1}
+          arcDashAnimateTime={reducedMotion ? 0 : 2000}
+          arcStroke={(d: object) =>
+            Math.max(
+              0.2,
+              Math.min(1.2, Math.sqrt((d as GlobeArc).tonnes / 1000) / 50),
+            )
+          }
+          arcLabel={(d: object) => {
+            const a = d as GlobeArc;
+            const kt = (t: number) => `${Math.round(t / 1000).toLocaleString()} kt`;
+            return `<b>${a.label}</b>: ${kt(a.tonnes)}<br/>recovery ${kt(a.recoveryTonnes)} · disposal ${kt(a.disposalTonnes)}<br/><small>Eurostat ${WasteTradeSource.dataset}, ${WasteTradeSource.year}</small>`;
+          }}
+          arcAltitudeAutoScale={0.3}
+        />
+      )}
+
+      <div style={controlsStyle}>
+        <button
+          type="button"
+          style={controlButtonStyle}
+          onClick={() => setRotating((r) => !r)}
+          aria-pressed={rotating}
+        >
+          {rotating ? "Pause rotation" : "Play rotation"}
+        </button>
+        <button type="button" style={controlButtonStyle} onClick={resetView}>
+          Reset view
+        </button>
+      </div>
 
       {hovered && (
         <div style={tooltipStyle}>
           <strong
             style={{
-              color: getColor(
-                hovered.country.recyclingRate
-                  ? hovered.country.recyclingRate
-                  : 0,
-              ),
+              color: getColor(hovered.country.recyclingRate),
               fontSize: 16,
             }}
           >
@@ -136,9 +222,7 @@ export default function Globe({
           <div style={{ color: "#aac8ff", marginTop: 2 }}>
             Recycling rate:{" "}
             <strong style={{ color: "#fff" }}>
-              {hovered.country.recyclingRate !== 0
-                ? `${hovered.country.recyclingRate}%`
-                : "N/A"}
+              {formatRate(hovered.country.recyclingRate)}
             </strong>
           </div>
           <div style={{ color: "#778899", fontSize: 12, marginTop: 2 }}>

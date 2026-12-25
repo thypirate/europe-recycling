@@ -3,12 +3,13 @@ export interface CountryRecycling {
   code: string;
   lat: number;
   lng: number;
-  recyclingRate: number; // percentage of municipal waste recycled/composted
-  totalTonnes: number; // thousand tonnes of municipal waste generated per year
-  plasticRate: number; // % of plastic waste recycled
-  paperRate: number; // % of paper/cardboard recycled
-  glassRate: number; // % of glass recycled
-  year: number; // reference year for the data
+  recyclingRate: number | null; // percentage of municipal waste recycled/composted; null when unavailable
+  totalTonnes: number | null; // thousand tonnes of municipal waste generated per year; null when unavailable
+  plasticRate: number | null; // % of plastic waste recycled; null when unavailable
+  paperRate: number | null; // % of paper/cardboard recycled; null when unavailable
+  glassRate: number | null; // % of glass recycled; null when unavailable
+  year: number; // reference year for municipal waste data
+  materialYear: number | null; // packaging data year; null when the note is silent or unavailable
   source: string; // organisation / report
   sourceUrl: string; // direct link to the dataset or report
   sourceNote?: string; // methodology caveat
@@ -31,6 +32,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 86.6,
     glassRate: 80.6,
     year: 2024,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -47,6 +49,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 94.8,
     glassRate: 83.7,
     year: 2024,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -63,6 +66,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 92.6,
     glassRate: 77.4,
     year: 2023,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -79,6 +83,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 79.2,
     glassRate: 69.8,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -95,6 +100,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 92.9,
     glassRate: 69.7,
     year: 2024,
+    materialYear: 2022,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -111,6 +117,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 89.4,
     glassRate: 80.6,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -123,12 +130,14 @@ export const recyclingData: CountryRecycling[] = [
     lng: 4.47,
     recyclingRate: 56.2,
     totalTonnes: 8295,
-    plasticRate: 0,
-    paperRate: 0,
-    glassRate: 0,
+    plasticRate: null,
+    paperRate: null,
+    glassRate: null,
     year: 2024,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_MUN,
+    sourceNote: "Packaging rates: no data reported.",
   },
   {
     country: "Greece",
@@ -141,6 +150,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 76.7,
     glassRate: 25.9,
     year: 2023,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -153,12 +163,14 @@ export const recyclingData: CountryRecycling[] = [
     lng: 15.47,
     recyclingRate: 43.4,
     totalTonnes: 5840,
-    plasticRate: 0,
-    paperRate: 0,
-    glassRate: 0,
+    plasticRate: null,
+    paperRate: null,
+    glassRate: null,
     year: 2023,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_MUN,
+    sourceNote: "Packaging rates: no data reported.",
   },
   {
     country: "Portugal",
@@ -171,6 +183,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 62.8,
     glassRate: 55.9,
     year: 2024,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -187,6 +200,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 80.9,
     glassRate: 84.7,
     year: 2024,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -203,6 +217,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 67.8,
     glassRate: 29.8,
     year: 2024,
+    materialYear: 2022,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -219,6 +234,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 79.6,
     glassRate: 79.3,
     year: 2023,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -231,12 +247,14 @@ export const recyclingData: CountryRecycling[] = [
     lng: 25.49,
     recyclingRate: 52.5,
     totalTonnes: 3156,
-    plasticRate: 0,
-    paperRate: 0,
-    glassRate: 0,
+    plasticRate: null,
+    paperRate: null,
+    glassRate: null,
     year: 2023,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_MUN,
+    sourceNote: "Packaging rates: no data reported.",
   },
   {
     country: "Denmark",
@@ -249,6 +267,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 71.8,
     glassRate: 68.9,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -265,6 +284,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 96.2,
     glassRate: 91.7,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -281,6 +301,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 81.6,
     glassRate: 77.3,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -297,6 +318,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 85.1,
     glassRate: 80.4,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -313,6 +335,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 75.7,
     glassRate: 83.3,
     year: 2023,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -329,6 +352,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 64.6,
     glassRate: 62.5,
     year: 2024,
+    materialYear: 2022,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -345,6 +369,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 83.4,
     glassRate: 74.8,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -361,6 +386,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 82.2,
     glassRate: 112.0,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -377,6 +403,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 74.9,
     glassRate: 69.3,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -393,6 +420,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 90.6,
     glassRate: 68.0,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -409,6 +437,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 91.8,
     glassRate: 39.4,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -425,6 +454,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 77.9,
     glassRate: 92.1,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -441,6 +471,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 53.6,
     glassRate: 65.2,
     year: 2024,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -457,6 +488,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 120.3,
     glassRate: 59.5,
     year: 2023,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -473,6 +505,7 @@ export const recyclingData: CountryRecycling[] = [
     paperRate: 68.8,
     glassRate: 36.9,
     year: 2023,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -485,26 +518,28 @@ export const recyclingData: CountryRecycling[] = [
     lng: 8.23,
     recyclingRate: 52.0,
     totalTonnes: 6027,
-    plasticRate: 0,
-    paperRate: 0,
-    glassRate: 0,
+    plasticRate: null,
+    paperRate: null,
+    glassRate: null,
     year: 2023,
+    materialYear: null,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_MUN,
     sourceNote:
-      "Data from Federal Office for the Environment (BAFU/FOEN); not in Eurostat.",
+      "Packaging rates: no data reported. Data from Federal Office for the Environment (BAFU/FOEN); not in Eurostat.",
   },
   {
     country: "Liechtenstein",
     code: "LI",
     lat: 47.14,
     lng: 9.55,
-    recyclingRate: 0,
-    totalTonnes: 0,
+    recyclingRate: null,
+    totalTonnes: null,
     plasticRate: 39.7,
     paperRate: 85.0,
     glassRate: 76.7,
     year: 2023,
+    materialYear: 2023,
     source: "Eurostat env_wasmun / env_waspacr",
     sourceUrl: EUROSTAT_PKG,
     sourceNote:
@@ -512,18 +547,52 @@ export const recyclingData: CountryRecycling[] = [
   },
 ];
 
-export function getColor(rate: number): string {
-  if (rate >= 55) return "#00ff88";
-  if (rate >= 40) return "#88ff00";
-  if (rate >= 25) return "#ffee00";
-  if (rate >= 12) return "#ff8800";
-  return "#ff3300";
+export const packagingDatasetUrl = EUROSTAT_PKG;
+
+// One set of bands for the globe, the sidebar and the legend. These match the
+// colours published in the README.
+export const tiers = [
+  { min: 50, color: "#00ff88", label: "50% and up" },
+  { min: 35, color: "#88ff00", label: "35% to under 50%" },
+  { min: 20, color: "#ffee00", label: "20% to under 35%" },
+  { min: 10, color: "#ff8800", label: "10% to under 20%" },
+  { min: 0, color: "#ff3300", label: "Under 10%" },
+];
+
+export const noDataColor = "#94a3b8";
+
+export function getColor(rate: number | null): string {
+  if (rate === null) return noDataColor;
+  return tiers.find((tier) => rate >= tier.min)?.color ?? noDataColor;
 }
 
-export function getColorRgb(rate: number): [number, number, number] {
-  if (rate >= 55) return [0, 255, 136];
-  if (rate >= 40) return [136, 255, 0];
-  if (rate >= 25) return [255, 238, 0];
-  if (rate >= 12) return [255, 136, 0];
-  return [255, 51, 0];
+export function formatRate(rate: number | null): string {
+  return rate === null ? "No data" : rate + "%";
+}
+
+// Countries with a municipal rate, highest first. An unknown rate is not zero,
+// so it has no place in a ranking.
+export const ranked = recyclingData
+  .filter(
+    (c): c is CountryRecycling & { recyclingRate: number } =>
+      c.recyclingRate !== null,
+  )
+  .sort((a, b) => b.recyclingRate - a.recyclingRate);
+
+// Countries with the same rate share a rank, and the next rank is skipped
+// (1, 2, 2, 4). A missing rate has no rank.
+export function rankOf(country: CountryRecycling): number | null {
+  if (country.recyclingRate === null) return null;
+  const better = ranked.filter(
+    (c) => c.recyclingRate > country.recyclingRate!,
+  ).length;
+  return better + 1;
+}
+
+// Bar width in percent, capped at 100 so a value above 100% (for example
+// Iceland paper at 120.3%) stays inside its track. The printed value is not
+// changed.
+export function barWidth(rate: number | null): number {
+  if (rate === null) return 0;
+  return Math.min(Math.max(rate, 0), 100);
 }

@@ -1,52 +1,85 @@
-import { useState } from "react";
-import Globe from "./components/Globe";
+import { lazy, Suspense, useState } from "react";
 import Sidebar from "./components/Sidebar";
-import { type CountryRecycling } from "./data/recycling";
+import Legend from "./components/Legend";
+import GlobeErrorBoundary from "./components/GlobeErrorBoundary";
+import { recyclingData, formatRate, type CountryRecycling } from "./data/recycling";
+import { WasteTradeSource } from "./data/wasteTrade";
+
+const Globe = lazy(() => import("./components/Globe"));
+
+function hasWebGL(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
 
 export default function App() {
   const [selected, setSelected] = useState<CountryRecycling | null>(null);
+  const [showGlobe, setShowGlobe] = useState(false);
+  const [webgl] = useState(hasWebGL);
 
   return (
-    <div
+    <main
       style={{
-        width: "100vw",
-        height: "100vh",
+        height: "100dvh",
+        overflow: "auto",
+        color: "white",
         background: "#020c1b",
-        overflow: "hidden",
-        position: "relative",
       }}
     >
-      <div
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 50,
-          padding: "20px 32px",
-          background:
-            "linear-gradient(to bottom, rgba(2,12,27,0.9) 0%, transparent 100%)",
-          pointerEvents: "none",
-        }}
-      >
-        <h1
-          style={{
-            margin: 0,
-            fontSize: 22,
-            fontWeight: 600,
-            color: "#fff",
-            letterSpacing: 0.5,
-          }}
-        >
-          Europe Recycling Monitor
-        </h1>
-        <p style={{ margin: "4px 0 0", fontSize: 13, color: "#5577aa" }}>
-          Recycling rates by country — click a point to explore
+      <section style={{ padding: 24 }}>
+        <h1>Europe Recycling Monitor</h1>
+        <p>
+          Points show municipal recycling rates. Arcs show all notified waste
+          shipments in {WasteTradeSource.year}.
         </p>
-      </div>
-
-      <Globe onSelect={setSelected} />
+        <label>
+          Country and municipal rate{" "}
+          <select
+            value={selected?.code ?? ""}
+            onChange={(e) =>
+              setSelected(
+                recyclingData.find((c) => c.code === e.target.value) ?? null,
+              )
+            }
+          >
+            <option value="">Choose a country</option>
+            {recyclingData.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.country} · {formatRate(c.recyclingRate)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {webgl ? (
+          <button
+            type="button"
+            onClick={() => setShowGlobe((v) => !v)}
+            aria-expanded={showGlobe}
+          >
+            {showGlobe ? "Hide globe" : "Load 3D globe"}
+          </button>
+        ) : (
+          <p role="status">
+            3D globe is not available in this browser. Use the country list
+            above; it has the same data.
+          </p>
+        )}
+        <Legend />
+      </section>
+      {webgl && showGlobe && (
+        <section style={{ height: "80vh", position: "relative" }}>
+          <GlobeErrorBoundary>
+            <Suspense fallback={<p role="status">Loading globe…</p>}>
+              <Globe onSelect={setSelected} />
+            </Suspense>
+          </GlobeErrorBoundary>
+        </section>
+      )}
       <Sidebar selected={selected} onClose={() => setSelected(null)} />
-    </div>
+    </main>
   );
 }

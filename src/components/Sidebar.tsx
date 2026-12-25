@@ -1,7 +1,11 @@
 import {
   type CountryRecycling,
   getColor,
-  recyclingData,
+  formatRate,
+  ranked,
+  rankOf,
+  barWidth,
+  packagingDatasetUrl,
 } from "../data/recycling";
 
 interface Props {
@@ -15,7 +19,7 @@ function Bar({
   color,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   color: string;
 }) {
   return (
@@ -30,39 +34,41 @@ function Bar({
         }}
       >
         <span>{label}</span>
-        <span style={{ color: "#1D1128" }}>{value}%</span>
+        <span style={{ color: "#1D1128" }}>{formatRate(value)}</span>
       </div>
-      <div
-        style={{
-          background: "rgba(94,43,255,0.12)",
-          borderRadius: 4,
-          height: 6,
-          overflow: "hidden",
-        }}
-      >
+      {value !== null && (
         <div
           style={{
-            width: `${value}%`,
-            height: "100%",
-            background: color,
+            background: "rgba(94,43,255,0.12)",
             borderRadius: 4,
-            transition: "width 0.6s ease",
+            height: 6,
+            overflow: "hidden",
           }}
-        />
-      </div>
+        >
+          <div
+            style={{
+              width: `${barWidth(value)}%`,
+              height: "100%",
+              background: color,
+              borderRadius: 4,
+              transition: "width 0.6s ease",
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
 function Rank({ country }: { country: CountryRecycling }) {
-  const sorted = [...recyclingData].sort(
-    (a, b) => b.recyclingRate - a.recyclingRate,
-  );
-  const rank = sorted.findIndex((c) => c.code === country.code) + 1;
+  const rank = rankOf(country);
+  if (rank === null) {
+    return <span style={{ color: "#1D1128", fontSize: 13 }}>Unranked</span>;
+  }
   return (
     <span style={{ color: "#1D1128", fontSize: 13 }}>
       Ranked <strong style={{ color: "#1D1128" }}>#{rank}</strong> of{" "}
-      {sorted.length} countries
+      {ranked.length} countries
     </span>
   );
 }
@@ -71,6 +77,10 @@ export default function Sidebar({ selected, onClose }: Props) {
   if (!selected) return null;
 
   const color = getColor(selected.recyclingRate);
+  const hasMaterial =
+    selected.plasticRate !== null ||
+    selected.paperRate !== null ||
+    selected.glassRate !== null;
 
   return (
     <div
@@ -78,7 +88,7 @@ export default function Sidebar({ selected, onClose }: Props) {
         position: "fixed",
         top: 0,
         right: 0,
-        width: 320,
+        width: "min(320px, 100vw)",
         height: "100vh",
         background: "#fff",
         backdropFilter: "blur(16px)",
@@ -93,7 +103,9 @@ export default function Sidebar({ selected, onClose }: Props) {
       }}
     >
       <button
+        type="button"
         onClick={onClose}
+        aria-label="Close country details"
         style={{
           position: "absolute",
           top: 16,
@@ -159,24 +171,42 @@ export default function Sidebar({ selected, onClose }: Props) {
             margin: "8px 0 2px",
           }}
         >
-          {selected.recyclingRate}%
+          {formatRate(selected.recyclingRate)}
         </div>
         <div style={{ fontSize: 13, color: "#1D1128" }}>
-          {selected.totalTonnes.toLocaleString()}k tonnes/year
+          {selected.totalTonnes === null
+            ? "Generation unavailable"
+            : selected.totalTonnes.toLocaleString() + "k tonnes/year"}
+        </div>
+        <div style={{ fontSize: 11, color: "#1D1128", marginTop: 6 }}>
+          Municipal data year: <strong>{selected.year}</strong>
         </div>
       </div>
 
       <div style={{ marginBottom: 20 }}>
         <div
           style={{
-            fontSize: 11,
-            color: "#1D1128",
-            textTransform: "uppercase",
-            letterSpacing: 2,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "baseline",
             marginBottom: 12,
           }}
         >
-          By Material
+          <span
+            style={{
+              fontSize: 11,
+              color: "#1D1128",
+              textTransform: "uppercase",
+              letterSpacing: 2,
+            }}
+          >
+            By Material
+          </span>
+          <span style={{ fontSize: 11, color: "#1D1128" }}>
+            {selected.materialYear === null
+              ? "Packaging data year unknown"
+              : `Packaging data year: ${selected.materialYear}`}
+          </span>
         </div>
         <Bar label="Plastic" value={selected.plasticRate} color="#5e2bff" />
         <Bar
@@ -227,10 +257,21 @@ export default function Sidebar({ selected, onClose }: Props) {
         >
           {selected.source} ↗
         </a>
-        <div style={{ fontSize: 11, color: "#1D1128" }}>
-          Reference year:{" "}
-          <strong style={{ color: "#1D1128" }}>{selected.year}</strong>
-        </div>
+        {hasMaterial && (
+          <a
+            href={packagingDatasetUrl}
+            target="_blank"
+            rel="noreferrer"
+            style={{
+              fontSize: 12,
+              color: "#1D1128",
+              lineHeight: 1.5,
+              textDecoration: "none",
+            }}
+          >
+            Packaging dataset ↗
+          </a>
+        )}
         {selected.sourceNote && (
           <div
             style={{
