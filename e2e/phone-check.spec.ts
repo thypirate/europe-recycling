@@ -1,51 +1,51 @@
 import { test, expect } from "@playwright/test";
 import {
   compareRates,
-  countryByCode,
   formatRate,
+  ranked,
+  recyclingData,
 } from "../src/data/recycling";
 
-// The "Check it on a phone" case from PROJECT-IMPROVEMENTS.md: open the shared
-// link, read the difference without hovering, then switch to Liechtenstein.
-// Its missing rate must never produce a numerical gap.
+// The "Check it on a phone" case from PROJECT-IMPROVEMENTS.md: open a shared
+// link and read the difference without hovering. A missing rate must never
+// produce a numerical gap.
 //
-// Expected numbers come from the data module, so a data refresh does not
-// break this test. The test never calls hover(): the result must be plain
+// Countries and expected numbers come from the data module, so a data refresh
+// does not break these tests. They never call hover(): the result must be plain
 // text on the page.
-test("phone: shared link shows the difference and Liechtenstein shows no gap", async ({
-  page,
-}) => {
-  const first = countryByCode("PT");
-  const second = countryByCode("ES");
-  if (!first || !second) throw new Error("PT and ES must be in the data");
-  const result = compareRates(first, second);
-  if (result.difference === null) throw new Error("PT and ES must compare");
-  const higher =
-    first.recyclingRate! > second.recyclingRate!
-      ? first.country
-      : second.country;
 
-  await page.goto("?compare=PT,ES");
+// Two countries with the same data year and different rates.
+const first = ranked[0];
+const second = ranked.find((c) => c.recyclingRate !== first.recyclingRate)!;
+
+test("phone: shared link shows the difference", async ({ page }) => {
+  const { difference } = compareRates(first, second);
+  await page.goto(`?compare=${second.code},${first.code}`);
 
   const compare = page.getByRole("region", { name: "Country comparison" });
   await expect(compare).toBeVisible();
 
   // Read both rates and the difference straight from the page.
-  await expect(
-    compare.getByText(formatRate(first.recyclingRate), { exact: true }),
-  ).toBeVisible();
-  await expect(
-    compare.getByText(formatRate(second.recyclingRate), { exact: true }),
-  ).toBeVisible();
+  for (const c of [first, second])
+    await expect(
+      compare.getByText(formatRate(c.recyclingRate), { exact: true }),
+    ).toBeVisible();
+  // ranked runs from high to low, so the first country is higher.
   await expect(compare).toContainText(
-    `Difference: ${result.difference} percentage points (${higher} is higher).`,
+    `Difference: ${difference} percentage points (${first.country} is higher).`,
   );
+});
 
-  // Switch the second country to Liechtenstein.
-  await compare.getByLabel("Second country").selectOption("LI");
+test("phone: a country without a rate shows no gap", async ({ page }) => {
+  const missing = recyclingData.find((c) => c.recyclingRate === null);
+  test.skip(!missing, "every country has a rate in the current data");
+
+  await page.goto(`?compare=${first.code},${second.code}`);
+  const compare = page.getByRole("region", { name: "Country comparison" });
+  await compare.getByLabel("Second country").selectOption(missing!.code);
 
   await expect(compare).toContainText(
-    "Difference not shown: Liechtenstein has no municipal recycling rate.",
+    `Difference not shown: ${missing!.country} has no municipal recycling rate.`,
   );
   await expect(compare.getByText("No data", { exact: true })).toBeVisible();
   // No numerical gap appears in place of the missing rate.

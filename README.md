@@ -151,10 +151,10 @@ npm run test:e2e   # Playwright tests at a phone-sized viewport
 ```
 
 `npm run test:e2e` starts the dev server (or uses a running one) and runs the
-Playwright tests in `e2e/` at 390 × 844. `e2e/phone-check.spec.ts` opens
-`?compare=PT,ES`, reads the Portugal–Spain difference without hovering, then
-switches the second country to Liechtenstein and checks that no numerical
-gap is shown. `e2e/focus-trap.spec.ts` opens Portugal in the details panel,
+Playwright tests in `e2e/` at 390 × 844. `e2e/phone-check.spec.ts` opens a
+shared comparison link, reads the difference without hovering, then switches
+the second country to one without a rate and checks that no numerical gap is
+shown. `e2e/focus-trap.spec.ts` opens Portugal in the details panel,
 checks that Tab and Shift+Tab stay inside it, and that Escape closes it and
 returns focus to the country list. `e2e/trade-explorer.spec.ts` checks that
 the waste shipments section lists all 40 flows, sorts them by not-allocated
