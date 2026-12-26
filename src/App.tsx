@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Legend from "./components/Legend";
 import Compare from "./components/Compare";
+import TradeExplorer from "./components/TradeExplorer";
 import GlobeErrorBoundary from "./components/GlobeErrorBoundary";
 import {
   recyclingData,
@@ -172,6 +173,8 @@ export default function App() {
       )}
 
       {!showGlobe && <div className="horizon" aria-hidden="true" />}
+
+      <TradeExplorer />
 
       <footer className="foot">
         Sources: Eurostat env_wasmun, env_waspacr and env_wasship. Municipal
