@@ -27,3 +27,7 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end smoke test
+        run: npm run test:e2e
