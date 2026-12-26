@@ -1,6 +1,6 @@
 # Europe Recycling
 
-An interactive 3D globe visualising municipal waste recycling rates across 31 European countries, built with React, Three.js and [react-globe.gl](https://github.com/vasturiano/react-globe.gl).
+An interactive 3D globe showing municipal waste recycling rates across 31 European countries. It uses React, Three.js and [react-globe.gl](https://github.com/vasturiano/react-globe.gl).
 
 **Live demo: [thypirate.github.io/europe-recycling](https://thypirate.github.io/europe-recycling/)**
 
@@ -10,7 +10,7 @@ An interactive 3D globe visualising municipal waste recycling rates across 31 Eu
 
 ### The globe points
 
-Each dot represents a country. Its size and colour reflect the national municipal waste recycling rate:
+Each dot represents a country, with size and colour indicating its municipal waste recycling rate:
 
 | Colour       | Rate   |
 | ------------ | ------ |
@@ -21,62 +21,41 @@ Each dot represents a country. Its size and colour reflect the national municipa
 | Red          | < 10%  |
 | Grey         | No data |
 
-A missing rate is not a zero. Liechtenstein has no municipal rate in the
-source, so its dot is grey, the tooltip says "No data" and the sidebar says
-"Unranked". A rate of 0% would still be red and ranked.
+Missing data is distinguished from zero: Liechtenstein is shown as grey and
+"Unranked", rather than ranked at 0%. Rankings use the 2024 common reporting
+year, with equal rates sharing a rank and 2023-only countries marked unrated.
 
-The ranking uses only the year that most countries report (2024). Romania and
-Switzerland have 2023 data, so the sidebar says that they are not ranked.
+The details panel supports municipal history, a year slider, tonnage, Eurostat
+data-quality flags and breaks in time series. Municipal and packaging figures
+may use different years and are labelled and sourced separately. Unknown or
+missing packaging values are not treated as zero.
 
-Switzerland has no packaging rates in the Eurostat source. Its plastic,
-paper and glass values are `null` and the sidebar shows "No data" without a
-bar. If two countries have the same municipal rate, they share the same rank
-and the panel marks it "(tied)" (no two countries share a rate in the current
-data).
+Countries can be selected from the initial list or the map. The 3D globe loads
+on demand and offers pause, reset and waste-shipment controls. It respects
+reduced-motion preferences and stops rotating after selection.
 
-Municipal data and packaging data can come from different years. The sidebar
-shows each year next to its own metric and values, with the dataset link for
-that group beside the year (Eurostat `env_wasmun` for municipal figures,
-Eurostat `env_waspacr` for packaging, and the BAFU waste statistics PDF for
-Switzerland). It says "year unknown" when the packaging year is missing. For
-example, Bulgaria and Hungary show 2024 municipal data with 2022 packaging
-data. Bar widths are capped at 100%, so a reported value above 100% would
-stay inside the track and keep its printed number.
-
-When a country has more than one year of municipal data, the details panel
-shows a small chart and a slider for those years. Moving the slider, or
-pointing at the chart, shows that year's recycling rate and tonnage. The chart
-line stops at missing years and at breaks in the data. The panel also shows Eurostat's status flags
-(break in time series, estimated, imputed, provisional) and lists the break
-years, because figures before and after a break are not directly comparable.
-For example, Poland goes from 40.9% in 2022 to 27.6% in 2023, but 2023 is a
-break.
-
-Click a country dot, or choose a country from the list on the first screen.
-The **Load 3D globe** button loads the 3D view on demand. The view starts
-close on Europe. The globe has **Pause rotation**, **Reset view** and **Show
-waste shipments** controls. It starts without rotation when the browser asks
-for reduced motion, and it stops rotating when you select a country. If the browser has no WebGL, the page shows a flat 2D map with country outlines, the same country dots and shipment arcs, plus the country list. Click a country or its dot, or use Tab and Enter, to open its details. If the globe fails to load, an error
-message replaces only the globe.
-
-Opening the country details panel moves focus into it. While it is open, Tab
-and Shift+Tab move between its controls and wrap from the last control to the
-first and back, so focus stays inside the panel. Escape or the close button
-closes the panel and returns focus to the control that opened it.
+Browsers without WebGL receive a flat 2D fallback with the same country
+details, dots and shipment arcs. Keyboard selection and focus-trapped country
+panels are supported; Escape or the close control restores focus to the opener.
 
 ### Compare two countries
 
-Choose a country from the list or the globe, then click **Pin for
-comparison** in its details panel. Choose a second country in the comparison
-panel. Both bars use the same 0–100% scale. The difference in percentage
-points is shown only when both municipal rates exist for the same year. When
-the years differ, or a rate is missing, the panel shows each rate and year
-and says why the difference is not shown. The pair is stored in the URL, for
-example `?compare=PT,ES`, so you can share the comparison.
+Pin a country for comparison, then select another. Bars use a shared 0–100%
+scale, while percentage-point differences appear only for matching years.
+Missing or mismatched data is explained explicitly. Comparisons are encoded in
+the URL, for example `?compare=PT,ES`.
 
 ### What about the arcs you say?
 
-The animated arcs are the 40 largest cross-border waste shipments between countries on the globe in 2024, taken from Eurostat's [`env_wasship`](https://ec.europa.eu/eurostat/databrowser/view/env_wasship/default/table?lang=en) dataset (_Transboundary shipments of notified waste by partner, hazardousness and waste management operations_). They start hidden; turn on **Show waste shipments** to see them. Each flow is the exporting country's reported tonnage, hazardous and non-hazardous combined. This covers **all notified waste**, not only municipal waste, so the arcs and the dots measure different things. Arc thickness scales with tonnage. Hover over an arc to see its tonnes, the recovery/disposal split, the not-allocated part (when Eurostat has one) and the source. For example, Belgium → Netherlands includes 11,354 t of waste treatment that Eurostat does not split into recovery or disposal; the tooltip shows it as "not allocated".
+The animated arcs show the 40 largest cross-border waste flows in 2024 from
+Eurostat's [`env_wasship`](https://ec.europa.eu/eurostat/databrowser/view/env_wasship/default/table?lang=en)
+dataset. They start hidden and can be enabled from the globe controls. Arc
+thickness represents total hazardous and non-hazardous tonnage, while the arcs
+cover all notified waste rather than only municipal waste.
+
+Tooltips show tonnage, recovery/disposal split, unallocated tonnage and source.
+The Waste shipments table provides the same flows with search, filtering and
+sorting.
 
 Each arc is coloured by the treatment the shipment was notified for:
 
@@ -86,21 +65,13 @@ Each arc is coloured by the treatment the shipment was notified for:
 | Red    | Disposal (D-codes) is at least 75% of the flow                                    |
 | Amber  | Mixed: neither recovery nor disposal reaches 75%                                  |
 
-In 2024 the largest flow is Belgium → Netherlands (3.4 Mt), followed by Netherlands → Germany (2.3 Mt). Luxembourg exports by far the most waste per capita: about 3,170 kg per person, against 354 kg for Belgium, the next highest. None of the 40 largest flows is mostly disposal. Italy's exports to Germany, Sweden and France are mixed.
-
-The same 40 flows are also listed in the **Waste shipments** section on the page, with search by country name or code, a flow type filter and sorting, so they can be explored without the globe.
-
-The arc data in `src/data/wasteTrade.ts` is generated, so don't edit it by hand. To rebuild it from the Eurostat API:
-
-```bash
-npx tsx scripts/fetch-waste-trade.ts              # latest year, 40 largest flows
-npx tsx scripts/fetch-waste-trade.ts --year 2023 --top 30
-```
+The largest flows are Belgium → Netherlands (3.4 Mt) and Netherlands →
+Germany (2.3 Mt). No large flow is mostly disposal.
 
 ### Rebuilding and checking the recycling data
 
-The country rows in `src/data/recycling.ts` are a snapshot. Three scripts can
-rebuild the numbers from Eurostat:
+The country datasets are generated snapshots from Eurostat and BAFU. Rebuild
+the municipal, packaging or shipment data with:
 
 ```bash
 npx tsx scripts/fetch-recycling.ts      # municipal values from env_wasmun
@@ -108,33 +79,25 @@ npx tsx scripts/fetch-packaging.ts      # packaging values from env_waspacr
 npx tsx scripts/fetch-waste-trade.ts    # waste shipment arcs from env_wasship
 ```
 
-- `fetch-recycling.ts` takes the latest year with both a generated amount
-  (`GEN`) and a recycled amount (`RCY`), in thousand tonnes. `totalTonnes` is
-  `GEN` and `recyclingRate` is `RCY / GEN * 100`, rounded to one decimal. The
-  Switzerland row (BAFU PDF) and the Liechtenstein row (no municipal data)
-  keep their source.
-- `fetch-packaging.ts` takes the latest year with paper and cardboard
-  (`W150101`), plastic (`W150102`) or glass (`W150107`) packaging in unit
-  `RT_TGT2025`. A material with no value in that year is `null`.
-- Both scripts update only the values, years, links and note years in the
-  country rows. Add `--check` to list the differences without writing. If a
-  linked country has no municipal data in `env_wasmun`, `fetch-recycling.ts`
-  stops with an error instead of clearing the row.
-- `scripts/validate-datasets.ts` checks the structure of both data files
-  without a network, then compares the checked-in numbers with the current
-  Eurostat tables. Use `--offline` to skip the source check. The exit code is
-  1 when a check fails or a value differs from its source.
+- `fetch-recycling.ts` uses the latest year containing generated and recycled
+  tonnes, calculates the recycling rate and preserves special source rows.
+- `fetch-packaging.ts` uses the latest available paper, plastic or glass
+  packaging values and leaves unavailable materials as `null`.
+- `fetch-waste-trade.ts` rebuilds the 40 largest shipment flows.
+- Add `--check` to preview data changes without writing. `validate-datasets.ts`
+  checks file structure and compares checked-in values with live sources;
+  `--offline` skips network validation.
 
-The checked-in data was rebuilt from the Eurostat tables on 26 December 2026
-with these scripts (`env_wasmun` updated 15 October 2026, `env_waspacr`
-updated 10 November 2026, `env_wasship` updated 19 November 2026).
-`npx tsx scripts/validate-datasets.ts` passes: 0 failures and 0 differences against the sources. The helper logic has offline
-tests in `tests/scripts.test.ts`.
+The checked-in datasets were most recently validated on 26 December 2026:
+0 failures and 0 source differences. Script helper logic has offline tests.
 
-The country outlines of the flat map in `src/data/europeMap.ts` are generated
-from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Run
-`npx tsx scripts/build-europe-map.ts` again after a change to
-`src/data/mapProjection.ts`.
+Flat-map country outlines come from public-domain Natural Earth data and are
+generated in `src/data/europeMap.ts`. Rebuild them after changing the map
+projection:
+
+```bash
+npx tsx scripts/build-europe-map.ts
+```
 
 ## Getting started
 
@@ -151,23 +114,16 @@ npm run test:e2e   # Playwright tests at a phone-sized viewport
 ```
 
 `npm run test:e2e` starts the dev server (or uses a running one) and runs the
-Playwright tests in `e2e/` at 390 × 844. `e2e/phone-check.spec.ts` opens a
-shared comparison link, reads the difference without hovering, then switches
-the second country to one without a rate and checks that no numerical gap is
-shown. `e2e/focus-trap.spec.ts` opens Portugal in the details panel,
-checks that Tab and Shift+Tab stay inside it, and that Escape closes it and
-returns focus to the country list. `e2e/trade-explorer.spec.ts` checks that
-the waste shipments section lists all 40 flows, sorts them by not-allocated
-amount, filters them by text, and restores the full list. The expected numbers come from
-`src/data/recycling.ts`, so a data refresh does not break the tests. Install
-the browser once with `npx playwright install chromium`.
+Playwright tests in `e2e/` at 390 × 844. Coverage includes shared comparisons,
+missing-rate handling, details-panel focus trapping, shipment sorting/filtering
+and keyboard behaviour. Install Chromium once with
+`npx playwright install chromium`.
 
-The pull request checks in `.github/workflows/check.yml` run tests, lint,
-build, then install Chromium and run `npm run test:e2e`. The deploy workflow
-runs on `main`. It runs the same checks first and publishes only when they
-pass.
+Pull request checks run tests, lint, build and browser tests. Deployments run
+the same checks on `main` and publish only after they pass.
 
-The production build splits the app into a small entry bundle (~78 kB gzipped) and a separate globe chunk (~512 kB gzipped, mostly three.js) that loads only when the user opens the 3D view. The flat map (~40 kB gzipped) loads only without WebGL. All files, including the Earth images, come from the site itself.
+The production build separates the small entry bundle, on-demand 3D globe
+bundle and 2D fallback map. Earth images and application assets are self-hosted.
 
 ## License
 
