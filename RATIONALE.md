@@ -771,7 +771,8 @@ each dot with the visible frame.
   alone cannot. Its line stops at breaks and missing years. The slider gives
   screen readers the year and rate instead of a position number.
 - **Source notes.** Liechtenstein's note said "env_wasmun None". France's note
-  named a 65% target with no source, so it is removed. Sweden's note said that
+  named a 65% target with no source, and Germany's credited the Duales System
+  for its high rate with no source, so both claims are removed. Sweden's note said that
   the rate covers material recovery only, but the Eurostat figure includes
   composting and digestion (869 of 2,082 thousand tonnes in 2024).
 - **Earth images.** They are part of the build instead of a request to

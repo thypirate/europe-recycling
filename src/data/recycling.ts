@@ -47,7 +47,7 @@ export const recyclingData: CountryRecycling[] = [
     municipalSourceUrl: EUROSTAT_MUN,
     packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
-      "Includes composting & digestion. Germany's Duales System underpins high rates.",
+      "Includes composting & digestion.",
   },
   {
     country: "France",
