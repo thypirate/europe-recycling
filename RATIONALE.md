@@ -642,6 +642,73 @@ zero (LU → FR).
 checks, 0 failed, 0 differences against the live tables. `npm test`
 (18 tests), lint, build and `npm run test:e2e` (2 tests) pass.
 
+## 16. Municipal history timeline
+
+**Problem.** The details panel showed only the latest municipal recycling
+rate. Visitors could not see how a country's rate changed over time.
+
+**Change.**
+
+- `MunicipalYear` and an optional `municipalHistory` field were added to
+  `CountryRecycling`. `deriveMunicipal` now returns every year with both a
+generated amount and a recycled amount, and `fetch-recycling.ts` stores that
+  list as `municipalHistory` for the 28 Eurostat-linked countries.
+- `validate-datasets.ts` checks the history structure and compares it with
+  the live table.
+- `Sidebar.tsx` shows a **Municipal history** section with a range slider when
+  a country has more than one year. Moving the slider shows that year's rate
+  and tonnage.
+
+**Why it is safe.** The latest rate, rank and comparison behaviour are
+unchanged. The slider only reads the stored history.
+
+**Check.** `npm run lint`, `npm run build`, `npm test`,
+`npm run test:e2e` and `npx tsx scripts/validate-datasets.ts` pass.
+
+## 15. 2D map fallback
+
+**Problem.** Visitors without WebGL saw only a note telling them to use the
+country list. They could not see the dots or the shipment arcs.
+
+**Change.**
+
+- `src/components/Map2D.tsx` draws the same country dots and shipment arcs
+  on a flat SVG map of Europe, using the same colours. It has a **Show waste
+  shipments** switch, like the globe, and clicking a dot opens the country
+  details. It is shown in place of the 3D button when WebGL is unavailable.
+- `src/App.tsx` renders it instead of the old WebGL note.
+
+**Why it is safe.** It reuses `recyclingData`, `WasteTradeArcs`, `getColor`
+and `visibleArcs`. It does not change the data or the globe.
+
+**Check.** `npm run lint`, `npm run build`, `npm test` and `npm run test:e2e`
+pass.
+
+## 14. Waste trade explorer
+
+**Problem.** The 40 waste shipment arcs were only visible on the 3D globe.
+A visitor without WebGL, or one who wanted to compare flows, had no way to
+read the numbers.
+
+**Change.**
+
+- `src/components/TradeExplorer.tsx` lists all 40 flows in a table with
+  total, recovery, disposal and not-allocated amounts in tonnes. It has a
+  text search (label, from, to), a flow type filter (all, recovery, disposal,
+  mixed) and a sort selector (total, recovery, disposal, not allocated, from,
+  to, flow type). The section has `aria-label="Waste shipments"`.
+- `src/App.tsx` renders it below the globe stage, so it is available with or
+  without the 3D view.
+- `e2e/trade-explorer.spec.ts` checks that all 40 rows render, that sorting
+  by not-allocated amount puts BE → NL first, that filtering by text leaves
+  one row, and that clearing the filter restores all 40 rows.
+
+**Why it is safe.** The component reads `WasteTradeArcs` directly and does
+not change the data or the globe. Sorting and filtering are local state.
+
+**Check.** `npm run test:e2e` passes with 3 tests. `npm test`, lint and
+build pass.
+
 ## 13. Checks
 
 ```bash
@@ -661,5 +728,3 @@ Barlow font files, and a separate globe chunk (about 517 kB gzipped). Vite
 still warns that the globe chunk is larger than 500 kB. These are build
 sizes; browser time was not measured.
 
-Not done from the review: the historical timeline, waste trade explorer,
-2D map, and moving the `node:test` tests to Vitest.

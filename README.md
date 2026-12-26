@@ -40,12 +40,15 @@ example, Bulgaria and Hungary show 2024 municipal data with 2022 packaging
 data. Bar widths are capped at 100%, so a reported value above 100% would
 stay inside the track and keep its printed number.
 
+When a country has more than one year of municipal data, the details panel
+shows a small timeline slider for those years. Moving it shows that year's
+recycling rate and tonnage.
+
 Click a country dot, or choose a country from the list on the first screen.
 The **Load 3D globe** button loads the 3D view on demand. The view starts
 close on Europe. The globe has **Pause rotation**, **Reset view** and **Show
 waste shipments** controls. It starts without rotation when the browser asks
-for reduced motion, and it stops rotating when you select a country. If the browser has no WebGL, the
-page says so and keeps the country list. If the globe fails to load, an error
+for reduced motion, and it stops rotating when you select a country. If the browser has no WebGL, the page shows a flat 2D map with the same country dots and shipment arcs, plus the country list. If the globe fails to load, an error
 message replaces only the globe.
 
 Opening the country details panel moves focus into it. While it is open, Tab
@@ -76,6 +79,8 @@ Each arc is coloured by the treatment the shipment was notified for:
 | Amber  | Mixed: neither recovery nor disposal reaches 75%                                  |
 
 In 2024 the largest flow is Belgium → Netherlands (3.4 Mt), followed by Netherlands → Germany (2.3 Mt). Luxembourg exports by far the most waste per capita: about 3,170 kg per person, against 354 kg for Belgium, the next highest. None of the 40 largest flows is mostly disposal. Italy's exports to Germany, Sweden and France are mixed.
+
+The same 40 flows are also listed in the **Waste shipments** section on the page, with search, a flow type filter and sorting, so they can be explored without the globe.
 
 The arc data in `src/data/wasteTrade.ts` is generated, so don't edit it by hand. To rebuild it from the Eurostat API:
 
@@ -139,7 +144,9 @@ Playwright tests in `e2e/` at 390 × 844. `e2e/phone-check.spec.ts` opens
 switches the second country to Liechtenstein and checks that no numerical
 gap is shown. `e2e/focus-trap.spec.ts` opens Portugal in the details panel,
 checks that Tab and Shift+Tab stay inside it, and that Escape closes it and
-returns focus to the country list. The expected numbers come from
+returns focus to the country list. `e2e/trade-explorer.spec.ts` checks that
+the waste shipments section lists all 40 flows, sorts them by not-allocated
+amount, filters them by text, and restores the full list. The expected numbers come from
 `src/data/recycling.ts`, so a data refresh does not break the tests. Install
 the browser once with `npx playwright install chromium`.
 
