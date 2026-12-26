@@ -21,8 +21,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Single deploy job since we're just deploying
+  # Publish only when tests, lint, build and the end-to-end tests pass.
+  check:
+    uses: ./.github/workflows/check.yml
+
   deploy:
+    needs: check
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

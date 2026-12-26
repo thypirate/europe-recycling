@@ -1,8 +1,10 @@
-# Read-only checks for pull requests. Deployment stays in deploy.yml.
+# Read-only checks for pull requests. deploy.yml runs them too, before it
+# publishes the site.
 name: Check
 
 on:
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
