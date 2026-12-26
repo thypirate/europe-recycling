@@ -48,8 +48,13 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          # Upload dist folder
+          # Upload dist folder. A re-run keeps the files of earlier attempts,
+          # and the deploy step fails when two have the same name, so each
+          # attempt uses its own name.
+          name: github-pages-${{ github.run_attempt }}
           path: "./dist"
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
