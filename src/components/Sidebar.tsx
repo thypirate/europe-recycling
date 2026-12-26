@@ -74,6 +74,16 @@ function Rank({ country }: { country: CountryRecycling }) {
   );
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function focusableIn(panel: HTMLElement | null): HTMLElement[] {
+  if (!panel) return [];
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => el.getClientRects().length > 0,
+  );
+}
+
 export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -102,6 +112,31 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const items = focusableIn(panel);
+      if (items.length === 0) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && panel.contains(active);
+      if (e.shiftKey) {
+        // Wrap from the first control (or from outside) to the last.
+        if (!inside || active === first || active === panel) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        // Wrap from the last control (or from outside) to the first.
+        e.preventDefault();
+        first.focus();
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -115,6 +150,7 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
       ref={panelRef}
       tabIndex={-1}
       role="dialog"
+      aria-modal="true"
       aria-label={`Country details: ${selected.country}`}
       className="sidebar"
     >
