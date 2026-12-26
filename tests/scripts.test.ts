@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   Table,
@@ -63,6 +63,11 @@ test("municipal values use the latest year and robust rate rounding", () => {
     year: 2024,
     recyclingRate: 33.3,
     totalTonnes: 300,
+    history: [
+      { year: 2022, recyclingRate: 50, totalTonnes: 100 },
+      { year: 2023, recyclingRate: 35.5, totalTonnes: 200 },
+      { year: 2024, recyclingRate: 33.3, totalTonnes: 300 },
+    ],
   });
   assert.equal(deriveMunicipal(table, "YY"), null);
 });
@@ -83,6 +88,7 @@ test("municipal years with only one part are skipped", () => {
     year: 2023,
     recyclingRate: 25,
     totalTonnes: 200,
+    history: [{ year: 2023, recyclingRate: 25, totalTonnes: 200 }],
   });
   // A real zero recycling amount is kept.
   const zero = makeTable(
@@ -99,6 +105,7 @@ test("municipal years with only one part are skipped", () => {
     year: 2024,
     recyclingRate: 0,
     totalTonnes: 300,
+    history: [{ year: 2024, recyclingRate: 0, totalTonnes: 300 }],
   });
 });
 
