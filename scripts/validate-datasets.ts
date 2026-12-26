@@ -9,7 +9,7 @@
 // lists every difference and exits with code 1 when a check fails or a value
 // differs from its source.
 
-import { ranked, recyclingData } from "../src/data/recycling.ts";
+import { ranked, rankingYear, recyclingData } from "../src/data/recycling.ts";
 import {
   WasteTradeArcs,
   WasteTradeSource,
@@ -171,10 +171,12 @@ function checkRecyclingStructure() {
     );
   }
 
-  const withRate = recyclingData.filter((c) => c.recyclingRate !== null);
+  const withRate = recyclingData.filter(
+    (c) => c.recyclingRate !== null && c.year === rankingYear,
+  );
   check(
     ranked.length === withRate.length,
-    "recycling.ts: ranked must hold every country with a rate",
+    "recycling.ts: ranked must hold every country with a rate for the ranking year",
   );
   check(
     ranked.every(

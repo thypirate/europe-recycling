@@ -9,7 +9,9 @@ import {
   barWidth,
   breakYears,
   flagText,
+  rankingYear,
 } from "../data/recycling";
+import HistoryChart from "./HistoryChart";
 
 interface Props {
   selected: CountryRecycling | null;
@@ -66,11 +68,18 @@ function DatasetLink({
 function Rank({ country }: { country: CountryRecycling }) {
   const rank = rankOf(country);
   if (rank === null) {
-    return <span className="sidebar-rank">Unranked</span>;
+    return (
+      <span className="sidebar-rank">
+        {country.recyclingRate === null
+          ? "Unranked"
+          : `Not ranked: ${country.year} data, the ranking uses ${rankingYear}`}
+      </span>
+    );
   }
   return (
     <span className="sidebar-rank">
-      Ranked <strong>#{rank}</strong> of {ranked.length} countries
+      Ranked <strong>#{rank}</strong> of {ranked.length} countries with{" "}
+      {rankingYear} data
       {isTied(country) ? " (tied)" : ""}
     </span>
   );
@@ -244,6 +253,11 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
               {formatRate(historyEntry?.recyclingRate ?? selected.recyclingRate)}
             </span>
           </div>
+          <HistoryChart
+            history={history}
+            index={historyIndex}
+            onIndex={setHistoryIndex}
+          />
           <input
             type="range"
             min={0}
@@ -251,6 +265,11 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
             value={historyIndex}
             onChange={(e) => setHistoryIndex(Number(e.target.value))}
             aria-label="Municipal history year"
+            aria-valuetext={
+              historyEntry
+                ? `${historyEntry.year}, ${formatRate(historyEntry.recyclingRate)}`
+                : undefined
+            }
             className="history-slider"
           />
           <div className="rate-meta">

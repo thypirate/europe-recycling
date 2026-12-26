@@ -13,6 +13,8 @@ import {
   countryByCode,
   breakYears,
   flagText,
+  historySegments,
+  rankingYear,
   recyclingData,
   noDataColor,
 } from "../src/data/recycling.ts";
@@ -37,7 +39,6 @@ test("zero and missing data have different meanings", () => {
   assert.equal(getColor(null), noDataColor);
   assert.equal(recyclingData.find((c) => c.code === "LI")?.recyclingRate, null);
   assert.equal(ranked.some((c) => c.code === "LI"), false);
-  assert.equal(ranked.length, 30); // Update when coverage changes.
 });
 
 test("material rates without a source value are missing, not zero", () => {
@@ -284,4 +285,41 @@ test("the flat map holds every country and shipment end", () => {
     assert.ok(inFrame(a.startLat, a.startLng), a.label);
     assert.ok(inFrame(a.endLat, a.endLng), a.label);
   }
+});
+
+test("only rates from the ranking year are ranked", () => {
+  const rated = recyclingData.filter((c) => c.recyclingRate !== null);
+  assert.ok(ranked.length > rated.length / 2);
+  for (const c of rated) {
+    if (c.year === rankingYear) assert.notEqual(rankOf(c), null, c.code);
+    else assert.equal(rankOf(c), null, c.code);
+  }
+  const older = { ...ranked[0], year: rankingYear - 1 };
+  assert.equal(rankOf(older), null);
+  assert.equal(isTied(older), false);
+});
+
+test("the history line stops at breaks and missing years", () => {
+  const year = (y: number, flags?: string) => ({
+    year: y,
+    recyclingRate: 1,
+    totalTonnes: 1,
+    flags,
+  });
+  const segments = historySegments([
+    year(2000, "b"),
+    year(2001),
+    year(2002, "b"),
+    year(2003, "e"),
+    year(2006),
+  ]);
+  assert.deepEqual(
+    segments.map((s) => s.map((h) => h.year)),
+    [[2000, 2001], [2002, 2003], [2006]],
+  );
+});
+
+test("source notes do not name a missing year", () => {
+  for (const c of recyclingData)
+    assert.doesNotMatch(c.sourceNote ?? "", /None|null|undefined/, c.code);
 });

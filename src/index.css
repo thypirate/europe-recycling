@@ -1099,6 +1099,12 @@ a:hover {
   fill: #04070d;
   pointer-events: none;
 }
+/* The codes are too small to read when the map is phone-sized. */
+@media (max-width: 640px) {
+  .map2d-dot text {
+    display: none;
+  }
+}
 .map2d-note {
   margin-top: 12px;
   font-size: 12px;
@@ -1128,6 +1134,40 @@ a:hover {
 }
 .history-breaks {
   color: var(--muted);
+}
+.history-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  touch-action: pan-y;
+}
+.history-chart text {
+  font-size: 11px;
+  fill: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.history-chart .grid {
+  stroke: var(--line);
+}
+.history-chart .break {
+  stroke: var(--faint);
+  stroke-dasharray: 2 3;
+}
+.history-chart .line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.history-chart .single {
+  fill: var(--accent);
+}
+.history-chart .marker {
+  fill: var(--ink);
+  stroke: #0a1220;
+  stroke-width: 2;
 }
 .history-slider {
   width: 100%;

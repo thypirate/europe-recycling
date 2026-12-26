@@ -65,7 +65,7 @@ export const recyclingData: CountryRecycling[] = [
     municipalSourceUrl: EUROSTAT_MUN,
     packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
-      "France has a legal target of 65% by 2025; currently behind schedule.",
+      "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2024.",
   },
   {
     country: "Italy",
@@ -225,7 +225,7 @@ export const recyclingData: CountryRecycling[] = [
     municipalSourceUrl: EUROSTAT_MUN,
     packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
-      "Sweden incinerates ~50% for energy; recycling rate reflects material recovery only.",
+      "The rate includes composting and digestion. About half of the waste goes to energy recovery, which does not count as recycling (env_wasmun 2024).",
   },
   {
     country: "Hungary",
@@ -582,7 +582,7 @@ export const recyclingData: CountryRecycling[] = [
     municipalSourceUrl: null,
     packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
-      "recyclingRate/totalTonnes: env_wasmun None. Material rates: env_waspacr 2024.",
+      "No municipal data in env_wasmun. Material rates: env_waspacr 2024.",
   },
 ];
 
@@ -607,29 +607,40 @@ export function formatRate(rate: number | null): string {
   return rate === null ? "No data" : rate + "%";
 }
 
-// Countries with a municipal rate, highest first. An unknown rate is not zero,
-// so it has no place in a ranking.
+// The year most countries report. Rates from other years are not ranked, for the
+// same reason that compareRates gives no difference between two years.
+export const rankingYear: number = (() => {
+  const count = new Map<number, number>();
+  for (const c of recyclingData)
+    if (c.recyclingRate !== null)
+      count.set(c.year, (count.get(c.year) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+})();
+
+// Countries with a municipal rate for the ranking year, highest first. An
+// unknown rate is not zero, so it has no place in a ranking.
 export const ranked = recyclingData
   .filter(
     (c): c is CountryRecycling & { recyclingRate: number } =>
-      c.recyclingRate !== null,
+      c.recyclingRate !== null && c.year === rankingYear,
   )
   .sort((a, b) => b.recyclingRate - a.recyclingRate);
 
 // Countries with the same rate share a rank, and the next rank is skipped
-// (1, 2, 2, 4). A missing rate has no rank.
+// (1, 2, 2, 4). A missing rate, or a rate from another year, has no rank.
 export function rankOf(country: CountryRecycling): number | null {
-  if (country.recyclingRate === null) return null;
+  if (country.recyclingRate === null || country.year !== rankingYear)
+    return null;
   const better = ranked.filter(
     (c) => c.recyclingRate > country.recyclingRate!,
   ).length;
   return better + 1;
 }
 
-// True when another measured country has the same rate, so the shared rank
+// True when another ranked country has the same rate, so the shared rank
 // carries a note.
 export function isTied(country: CountryRecycling): boolean {
-  if (country.recyclingRate === null) return false;
+  if (rankOf(country) === null) return false;
   return (
     ranked.filter((c) => c.recyclingRate === country.recyclingRate).length > 1
   );
@@ -666,6 +677,22 @@ export function breakYears(history: MunicipalYear[]): number[] {
     .slice(1)
     .filter((entry) => entry.flags?.includes("b"))
     .map((entry) => entry.year);
+}
+
+// Runs of years that can be joined by a line: a new run starts at a break in
+// time series and after a missing year.
+export function historySegments(history: MunicipalYear[]): MunicipalYear[][] {
+  const breaks = new Set(breakYears(history));
+  const segments: MunicipalYear[][] = [];
+  history.forEach((entry, i) => {
+    const joined =
+      i > 0 &&
+      history[i - 1].year === entry.year - 1 &&
+      !breaks.has(entry.year);
+    if (joined) segments[segments.length - 1].push(entry);
+    else segments.push([entry]);
+  });
+  return segments;
 }
 
 export function countryByCode(code: string): CountryRecycling | null {
