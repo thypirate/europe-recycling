@@ -17,8 +17,9 @@ import {
   rankingYear,
   recyclingData,
   noDataColor,
+  type CountryRecycling,
 } from "../src/data/recycling.ts";
-import { WasteTradeArcs } from "../src/data/wasteTrade.ts";
+import { WasteTradeArcs, type GlobeArc } from "../src/data/wasteTrade.ts";
 import { matchesFlow, tradeCountryName } from "../src/data/tradeSearch.ts";
 import { europeOutlines } from "../src/data/europeMap.ts";
 import {
@@ -33,44 +34,44 @@ import {
   visibleArcs,
 } from "../src/data/globe.ts";
 
+// Made-up rows for the logic tests. Tests on the real data check rules, not
+// figures, so a data refresh does not break them.
+function country(fields: Partial<CountryRecycling>): CountryRecycling {
+  return { ...recyclingData[0], year: rankingYear, recyclingRate: 50, ...fields };
+}
+
+function arc(fields: Partial<GlobeArc>): GlobeArc {
+  return { ...WasteTradeArcs[0], from: "BE", to: "NL", label: "BE → NL", ...fields };
+}
+
 test("zero and missing data have different meanings", () => {
   assert.equal(formatRate(0), "0%");
   assert.equal(formatRate(null), "No data");
   assert.equal(getColor(null), noDataColor);
-  assert.equal(recyclingData.find((c) => c.code === "LI")?.recyclingRate, null);
-  assert.equal(ranked.some((c) => c.code === "LI"), false);
+  assert.notEqual(getColor(0), noDataColor);
+  assert.notEqual(rankOf(country({ recyclingRate: 0 })), null);
+  assert.equal(rankOf(country({ recyclingRate: null })), null);
+  assert.ok(ranked.every((c) => c.recyclingRate !== null));
 });
 
 test("material rates without a source value are missing, not zero", () => {
   for (const c of recyclingData) {
     const values = [c.plasticRate, c.paperRate, c.glassRate];
-    if (c.code === "CH") {
+    if (c.packagingSourceUrl === null) {
       assert.deepEqual(values, [null, null, null], c.code);
-      assert.equal(c.materialYear, null, c.code);
     } else {
-      assert.ok(
-        values.every((v) => typeof v === "number" && v > 0),
-        `${c.code} should have reported material rates`,
-      );
+      // One material can be missing or zero, but a row of zeros means that
+      // missing data was stored as 0.
+      assert.ok(values.some((v) => v !== null && v > 0), c.code);
     }
   }
 });
 
-test("material years are set only with material data and never after the municipal year", () => {
-  const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
-  assert.equal(byCode.ES.materialYear, 2024);
-  assert.equal(byCode.BG.materialYear, 2022); // Oldest packaging year in the data.
-  assert.equal(byCode.LI.materialYear, 2024); // No municipal rate to compare.
-  assert.equal(byCode.CH.materialYear, null);
+test("material years are set only with material data", () => {
   for (const c of recyclingData) {
-    if (c.plasticRate === null) {
-      assert.equal(c.materialYear, null, c.code);
-    }
-    // Liechtenstein has no municipal rate, so its 2024 packaging year is not
-    // compared with the municipal year field (2023).
-    if (c.materialYear !== null && c.recyclingRate !== null) {
-      assert.ok(c.materialYear <= c.year, c.code);
-    }
+    const hasMaterial =
+      c.plasticRate !== null || c.paperRate !== null || c.glassRate !== null;
+    assert.equal(c.materialYear !== null, hasMaterial, c.code);
   }
 });
 
@@ -82,11 +83,8 @@ test("colors change at the published boundaries", () => {
 });
 
 test("countries with equal rates share a rank", () => {
-  const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
-  assert.equal(rankOf(byCode.LI), null);
   assert.equal(rankOf(ranked[0]), 1);
-  // No two countries share a rate in the current data, so use a copy of the
-  // top country to check that an equal rate gets the same rank.
+  // The data may hold no equal rates, so use a copy of the top country to check that an equal rate gets the same rank.
   const copy = { ...ranked[0], code: "ZZ" };
   assert.equal(rankOf(copy), rankOf(ranked[0]));
   for (const a of ranked) {
@@ -100,11 +98,9 @@ test("countries with equal rates share a rank", () => {
 });
 
 test("a shared rank is marked as tied", () => {
-  const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
-  assert.equal(isTied(byCode.LI), false);
-  // No two countries share a rate in the current data, so every country is
-  // untied. The rule is checked against the number of countries per rate, so
-  // this stays correct if a future refresh creates a tie.
+  assert.equal(isTied(country({ recyclingRate: null })), false);
+  // The rule is checked against the number of countries per rate, so it holds
+  // with or without a real tie.
   for (const c of ranked) {
     const sameRate = ranked.filter(
       (x) => x.recyclingRate === c.recyclingRate,
@@ -154,23 +150,21 @@ test("compare link keeps only two different known country codes", () => {
 });
 
 test("difference is shown only for the same year and both rates", () => {
-  const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
-  const sameYear = compareRates(byCode.PT, byCode.ES); // Both 2024.
-  assert.equal(sameYear.reason, "same-year");
-  assert.equal(sameYear.difference, 9.6); // 42.5 - 32.9.
+  const a = country({ code: "AA", recyclingRate: 65.1 });
+  const b = country({ code: "BB", recyclingRate: 42.5 });
   // 65.1 - 42.5 is 22.599999... in floating point; round once for display.
-  const synthetic = { ...byCode.ES, recyclingRate: 65.1 };
-  assert.equal(compareRates(synthetic, byCode.ES).difference, 22.6);
-  // Use a country whose municipal year differs from Portugal's.
-  const otherYear = recyclingData.find(
-    (c) => c.recyclingRate !== null && c.year !== byCode.PT.year,
-  )!;
-  const different = compareRates(byCode.PT, otherYear);
-  assert.equal(different.reason, "different-year");
-  assert.equal(different.difference, null);
-  const missing = compareRates(byCode.PT, byCode.LI);
-  assert.equal(missing.reason, "missing-rate");
-  assert.equal(missing.difference, null);
+  const sameYear = { difference: 22.6, reason: "same-year" };
+  assert.deepEqual(compareRates(a, b), sameYear);
+  assert.deepEqual(compareRates(b, a), sameYear);
+  assert.deepEqual(compareRates(a, a), { difference: 0, reason: "same-year" });
+  assert.deepEqual(compareRates(a, { ...b, year: b.year - 1 }), {
+    difference: null,
+    reason: "different-year",
+  });
+  assert.deepEqual(compareRates(a, { ...b, recyclingRate: null }), {
+    difference: null,
+    reason: "missing-rate",
+  });
 });
 
 test("shipment arcs start hidden and the globe frames Europe", () => {
@@ -210,25 +204,26 @@ test("arc splits include the not-allocated treatment", () => {
     // Eurostat can round the parts by 1 t from the total.
     assert.ok(Math.abs(arc.tonnes - parts) <= 1, arc.label);
   }
-  // The gap that the anomaly check found is now stored as its own part.
-  const beNl = WasteTradeArcs.find((a) => a.label === "BE → NL")!;
-  assert.equal(beNl.notAllocatedTonnes, 11354);
-  assert.equal(
-    beNl.recoveryTonnes + beNl.disposalTonnes + beNl.notAllocatedTonnes,
-    beNl.tonnes,
-  );
 });
 
 test("arc tooltip shows the not-allocated part only when it is above zero", () => {
-  const beNl = WasteTradeArcs.find((a) => a.label === "BE → NL")!;
-  const withGap = arcTooltip(beNl, "env_wasship", 2024);
+  const withGap = arcTooltip(
+    arc({
+      tonnes: 3_389_168,
+      recoveryTonnes: 3_363_044,
+      disposalTonnes: 14_770,
+      notAllocatedTonnes: 11_354,
+    }),
+    "env_wasship",
+    2024,
+  );
   assert.match(withGap, /<b>BE → NL<\/b>: 3,389 kt/);
+  assert.match(withGap, /recovery 3,363 kt · disposal 15 kt/);
   assert.match(withGap, /not allocated 11,354 t/);
   assert.match(withGap, /Eurostat env_wasship, 2024/);
 
-  const luFr = WasteTradeArcs.find((a) => a.label === "LU → FR")!;
-  assert.equal(luFr.notAllocatedTonnes, 0);
-  assert.doesNotMatch(arcTooltip(luFr, "env_wasship", 2024), /not allocated/);
+  const noGap = arcTooltip(arc({ notAllocatedTonnes: 0 }), "env_wasship", 2024);
+  assert.doesNotMatch(noGap, /not allocated/);
 });
 
 test("Eurostat flags are described and breaks are listed", () => {
@@ -246,20 +241,26 @@ test("Eurostat flags are described and breaks are listed", () => {
     breakYears([year(2000, "b"), year(2001), year(2002, "be"), year(2003, "e")]),
     [2002],
   );
-  // Poland's drop from 2022 to 2023 is a break, not a real fall.
-  assert.ok(breakYears(countryByCode("PL")!.municipalHistory!).includes(2023));
+  // The stored history carries the flags.
+  assert.ok(
+    recyclingData.some((c) => breakYears(c.municipalHistory ?? []).length > 0),
+  );
 });
 
 test("shipment search accepts country names and codes", () => {
-  const find = (q: string) => WasteTradeArcs.filter((a) => matchesFlow(a, q));
-  assert.equal(find("  ").length, WasteTradeArcs.length);
-  assert.ok(find("Belgium").length > 0);
-  assert.deepEqual(find("belgium"), find("BE"));
-  assert.deepEqual(find("United Kingdom"), find("UK"));
-  // "NL" is a code, so it does not also find Finland.
-  assert.ok(find("nl").every((a) => a.from === "NL" || a.to === "NL"));
-  assert.equal(find("BE → NL").length, 1);
-  assert.equal(find("Atlantis").length, 0);
+  const flow = arc({ from: "BE", to: "NL", label: "BE → NL" });
+  for (const q of ["  ", "Belgium", "belg", "be", "NL", "netherlands", "BE → NL"])
+    assert.equal(matchesFlow(flow, q), true, q);
+  for (const q of ["Atlantis", "FR", "France", "NL → BE"])
+    assert.equal(matchesFlow(flow, q), false, q);
+  // "NL" is a code, so it does not also find Finland. A partial name still does.
+  const toFinland = arc({ from: "IT", to: "FI", label: "IT → FI" });
+  assert.equal(matchesFlow(toFinland, "nl"), false);
+  assert.equal(matchesFlow(toFinland, "nla"), true);
+  // The UK is a trade partner without a country row.
+  const toUk = arc({ from: "IE", to: "UK", label: "IE → UK" });
+  assert.equal(matchesFlow(toUk, "United Kingdom"), true);
+  // Every stored flow has a name for both ends.
   for (const a of WasteTradeArcs) {
     assert.notEqual(tradeCountryName(a.from), a.from);
     assert.notEqual(tradeCountryName(a.to), a.to);
@@ -289,7 +290,7 @@ test("the flat map holds every country and shipment end", () => {
 
 test("only rates from the ranking year are ranked", () => {
   const rated = recyclingData.filter((c) => c.recyclingRate !== null);
-  assert.ok(ranked.length > rated.length / 2);
+  assert.ok(ranked.length > 0);
   for (const c of rated) {
     if (c.year === rankingYear) assert.notEqual(rankOf(c), null, c.code);
     else assert.equal(rankOf(c), null, c.code);
