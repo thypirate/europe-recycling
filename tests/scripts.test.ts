@@ -21,12 +21,14 @@ import {
 function makeTable(
   dims: Record<string, string[]>,
   value: Record<string, number>,
+  status: Record<string, string> = {},
 ): Table {
   const id = Object.keys(dims);
   return new Table({
     id,
     size: id.map((k) => dims[k].length),
     value,
+    status,
     dimension: Object.fromEntries(
       id.map((k) => [
         k,
@@ -192,5 +194,28 @@ test("recycling file helpers change only the named fields", () => {
   assert.deepEqual(
     listBlocks(reordered).map((b) => b.code),
     ["TL", "OL"],
+  );
+});
+
+test("municipal history keeps Eurostat flags, also across a skipped year", () => {
+  const table = makeTable(
+    {
+      freq: ["A"],
+      wst_oper: ["GEN", "RCY"],
+      unit: ["THS_T"],
+      geo: ["XX"],
+      time: ["2021", "2022", "2023", "2024"],
+    },
+    // 2022 has GEN but no RCY, so it is skipped.
+    { "0": 100, "1": 100, "2": 100, "3": 100, "4": 10, "6": 30, "7": 40 },
+    { "1": "b", "3": "e", "7": "be" },
+  );
+  assert.deepEqual(
+    deriveMunicipal(table, "XX")?.history.map((h) => [h.year, h.flags]),
+    [
+      [2021, undefined],
+      [2023, "b"], // carried over from 2022
+      [2024, "be"],
+    ],
   );
 });

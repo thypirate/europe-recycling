@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { breakYears, countryByCode, flagText } from "../src/data/recycling";
 
 test("municipal history slider shows older rates", async ({ page }) => {
   await page.goto("./");
@@ -24,4 +25,24 @@ test("municipal history slider shows older rates", async ({ page }) => {
   await expect(
     panel.locator(".sidebar-history").getByText(/3,529k tonnes\/year/),
   ).toBeVisible();
+});
+
+test("municipal history shows Eurostat breaks and flags", async ({ page }) => {
+  await page.goto("./");
+  const select = page.getByLabel("Country and municipal rate");
+  const poland = countryByCode("PL")!;
+  const history = poland.municipalHistory!;
+  const breaks = breakYears(history);
+  expect(breaks.length).toBeGreaterThan(0);
+
+  await select.selectOption("PL");
+  const section = page.getByRole("dialog").locator(".sidebar-history");
+  // The breaks are listed before the slider moves.
+  await expect(section).toContainText(`Breaks in series: ${breaks.join(", ")}.`);
+
+  const at = history.findIndex((h) => h.year === breaks[0]);
+  await section.getByRole("slider").fill(String(at));
+  await expect(section).toContainText(
+    `Eurostat flag for ${breaks[0]}: ${flagText(history[at].flags)}.`,
+  );
 });

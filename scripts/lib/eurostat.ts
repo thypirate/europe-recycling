@@ -94,6 +94,12 @@ export interface MunicipalYear {
   year: number;
   recyclingRate: number; // RCY / GEN * 100, one decimal
   totalTonnes: number; // GEN, thousand tonnes
+  flags?: string; // Eurostat status letters of GEN and RCY, e.g. "b" or "be"
+}
+
+// Merge Eurostat status flags into one string of sorted, unique letters.
+export function mergeFlags(...statuses: (string | undefined)[]): string {
+  return [...new Set(statuses.join(""))].sort().join("");
 }
 
 export interface MunicipalValues {
@@ -114,6 +120,9 @@ export function deriveMunicipal(
     .map(Number)
     .sort((a, b) => a - b);
   const history: MunicipalYear[] = [];
+  // A break in a year that is skipped below still separates the years around
+  // it, so it moves to the next year that is kept.
+  let skippedBreak = "";
   for (const year of years) {
     const base = {
       freq: "A",
@@ -123,12 +132,17 @@ export function deriveMunicipal(
     };
     const gen = table.cell({ ...base, wst_oper: "GEN" });
     const rcy = table.cell({ ...base, wst_oper: "RCY" });
-    if (gen.value === undefined || gen.value <= 0 || rcy.value === undefined)
+    const flags = mergeFlags(gen.status, rcy.status, skippedBreak);
+    if (gen.value === undefined || gen.value <= 0 || rcy.value === undefined) {
+      if (flags.includes("b")) skippedBreak = "b";
       continue;
+    }
+    skippedBreak = "";
     history.push({
       year,
       recyclingRate: Math.round((rcy.value / gen.value) * 1000) / 10,
       totalTonnes: gen.value,
+      ...(flags ? { flags } : {}),
     });
   }
   if (history.length === 0) return null;

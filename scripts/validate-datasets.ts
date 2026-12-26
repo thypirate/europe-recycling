@@ -101,6 +101,10 @@ function checkRecyclingStructure() {
           Number.isFinite(entry.totalTonnes) && entry.totalTonnes > 0,
           `${id}: municipalHistory totalTonnes ${entry.totalTonnes} is invalid`,
         );
+        check(
+          entry.flags === undefined || /^[a-z]+$/.test(entry.flags),
+          `${id}: municipalHistory flags "${entry.flags}" are invalid`,
+        );
       }
       if (c.recyclingRate !== null) {
         const latest = (c.municipalHistory ?? []).at(-1);
@@ -323,7 +327,7 @@ async function checkSources() {
     const fileHistory = c.municipalHistory ?? [];
     if (JSON.stringify(fileHistory) !== JSON.stringify(fresh.history))
       differences.push(
-        `recycling.ts ${c.code} municipalHistory: file ${fileHistory.length} years, ${MUNICIPAL.dataset} ${fresh.history.length} years`,
+        `recycling.ts ${c.code} municipalHistory: values, years or flags differ (file ${fileHistory.length} years, ${MUNICIPAL.dataset} ${fresh.history.length} years)`,
       );
   }
 

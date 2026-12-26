@@ -1114,6 +1114,21 @@ a:hover {
   border-top: 1px solid var(--line);
 }
 
+.data-flag,
+.history-breaks {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.data-flag {
+  color: #ffcf7a;
+}
+.data-flag:empty {
+  display: none;
+}
+.history-breaks {
+  color: var(--muted);
+}
 .history-slider {
   width: 100%;
   margin: 10px 0 8px;

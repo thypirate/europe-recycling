@@ -14,10 +14,17 @@
 //   recyclingRate = RCY / GEN * 100, rounded to one decimal
 //   year          = that year
 //
+// municipalHistory holds every such year, with the Eurostat status flags (for
+// example "b" for a break in time series) when a year has any.
+//
 // Rows with another source (Switzerland, BAFU PDF) or no municipal data
 // (Liechtenstein) are left as they are.
 
-import { fetchMunicipal, MUNICIPAL } from "./lib/eurostat.ts";
+import {
+  fetchMunicipal,
+  MUNICIPAL,
+  type MunicipalYear,
+} from "./lib/eurostat.ts";
 import {
   listBlocks,
   readField,
@@ -32,7 +39,7 @@ import {
 
 function setMunicipalHistory(
   block: string,
-  history: { year: number; recyclingRate: number; totalTonnes: number }[],
+  history: MunicipalYear[],
 ): string {
   const literal = JSON.stringify(history);
   const re = /^[ \t]*municipalHistory:[ \t]*\[[\s\S]*?\],[ \t]*$/m;

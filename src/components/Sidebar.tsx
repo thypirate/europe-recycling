@@ -7,6 +7,8 @@ import {
   rankOf,
   isTied,
   barWidth,
+  breakYears,
+  flagText,
 } from "../data/recycling";
 
 interface Props {
@@ -109,6 +111,9 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
     setHistoryIndex(history.length > 0 ? history.length - 1 : 0);
   }
   const historyEntry = history[historyIndex] ?? null;
+  const breaks = breakYears(history);
+  const latestFlags = flagText(history.at(-1)?.flags);
+  const entryFlags = flagText(historyEntry?.flags);
 
   // Move focus to the panel when it opens and return it to the control that
   // opened it when it closes.
@@ -223,6 +228,11 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
             label="Municipal dataset"
           />
         </div>
+        {latestFlags && (
+          <p className="data-flag">
+            Eurostat flag for {selected.year}: {latestFlags}.
+          </p>
+        )}
       </div>
 
       {history.length > 1 && (
@@ -248,6 +258,16 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
               ? "Generation unavailable"
               : historyEntry.totalTonnes.toLocaleString() + "k tonnes/year"}
           </div>
+          <p className="data-flag" aria-live="polite">
+            {entryFlags &&
+              `Eurostat flag for ${historyEntry?.year}: ${entryFlags}.`}
+          </p>
+          {breaks.length > 0 && (
+            <p className="history-breaks">
+              Breaks in series: {breaks.join(", ")}. Figures from a break year
+              onwards are not directly comparable with earlier years.
+            </p>
+          )}
         </div>
       )}
 
