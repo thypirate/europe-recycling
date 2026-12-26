@@ -28,42 +28,6 @@ const EARTH_TEXTURE =
 const EARTH_BUMP =
   "https://unpkg.com/three-globe@2.45.2/example/img/earth-topology.png";
 
-const tooltipStyle: React.CSSProperties = {
-  position: "absolute",
-  bottom: 80,
-  left: "50%",
-  transform: "translateX(-50%)",
-  background: "rgba(10,20,40,0.92)",
-  border: "1px solid rgba(100,200,255,0.3)",
-  borderRadius: 8,
-  padding: "10px 18px",
-  color: "#fff",
-  fontSize: 14,
-  pointerEvents: "none",
-  textAlign: "center",
-  backdropFilter: "blur(8px)",
-  whiteSpace: "nowrap",
-};
-
-const controlsStyle: React.CSSProperties = {
-  position: "absolute",
-  top: 12,
-  left: 12,
-  display: "flex",
-  gap: 8,
-  zIndex: 2,
-};
-
-const controlButtonStyle: React.CSSProperties = {
-  background: "rgba(10,20,40,0.82)",
-  color: "#fff",
-  border: "1px solid rgba(100,200,255,0.3)",
-  borderRadius: 6,
-  padding: "6px 10px",
-  fontSize: 13,
-  cursor: "pointer",
-};
-
 export default function Globe({
   onSelect,
   selectedCode,
@@ -156,10 +120,7 @@ export default function Globe({
   );
 
   return (
-    <div
-      ref={containerRef}
-      style={{ position: "relative", width: "100%", height: "100%" }}
-    >
+    <div ref={containerRef} className="globe">
       {size.width > 0 && size.height > 0 && (
         <GlobeGL
           ref={globeRef}
@@ -205,26 +166,19 @@ export default function Globe({
         />
       )}
 
-      <div style={controlsStyle}>
+      <div className="globe-controls">
         <button
           type="button"
-          style={controlButtonStyle}
+          className="pill-btn"
           onClick={() => setRotating((r) => !r)}
           aria-pressed={rotating}
         >
           {rotating ? "Pause rotation" : "Play rotation"}
         </button>
-        <button type="button" style={controlButtonStyle} onClick={resetView}>
+        <button type="button" className="pill-btn" onClick={resetView}>
           Reset view
         </button>
-        <label
-          style={{
-            ...controlButtonStyle,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-          }}
-        >
+        <label className="pill-btn globe-switch">
           <input
             type="checkbox"
             checked={showShipments}
@@ -235,24 +189,18 @@ export default function Globe({
       </div>
 
       {hovered && (
-        <div style={tooltipStyle}>
+        <div className="globe-tooltip">
           <strong
-            style={{
-              color: getColor(hovered.country.recyclingRate),
-              fontSize: 16,
-            }}
+            className="globe-tooltip-name"
+            style={{ color: getColor(hovered.country.recyclingRate) }}
           >
             {hovered.country.country}
           </strong>
-          <div style={{ color: "#aac8ff", marginTop: 2 }}>
+          <div className="globe-tooltip-rate">
             Recycling rate:{" "}
-            <strong style={{ color: "#fff" }}>
-              {formatRate(hovered.country.recyclingRate)}
-            </strong>
+            <strong>{formatRate(hovered.country.recyclingRate)}</strong>
           </div>
-          <div style={{ color: "#778899", fontSize: 12, marginTop: 2 }}>
-            Click for details
-          </div>
+          <div className="globe-tooltip-hint">Click for details</div>
         </div>
       )}
     </div>

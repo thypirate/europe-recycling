@@ -24,7 +24,7 @@ export default class GlobeErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.failed) {
       return (
-        <p role="alert">
+        <p role="alert" className="stage-status">
           The 3D globe could not start on this device. The country list above
           has the same data.
         </p>
