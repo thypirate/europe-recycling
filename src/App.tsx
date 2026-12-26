@@ -109,7 +109,7 @@ export default function App() {
           ) : (
             <p role="status" className="note">
               3D globe is not available in this browser. Use the country list
-              above; it has the same data.
+              instead; it has the same data.
             </p>
           )}
           <label className="field">
