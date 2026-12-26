@@ -22,6 +22,11 @@ test("waste trade explorer lists, filters and sorts the flows", async ({ page })
   await expect(rows.first()).toContainText("BE → NL");
   await expect(rows.first()).toContainText("3,389,168");
 
+  // A country name finds the flows from and to that country.
+  await section.getByLabel("Search flows").fill("Belgium");
+  await expect(rows).not.toHaveCount(0);
+  for (const row of await rows.all()) await expect(row).toContainText("Belgium");
+
   // Clearing the filter restores all 40 flows.
   await section.getByLabel("Search flows").fill("");
   await expect(rows).toHaveCount(40);

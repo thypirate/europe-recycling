@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { WasteTradeArcs, WasteTradeSource, type GlobeArc } from "../data/wasteTrade";
+import { matchesFlow, tradeCountryName } from "../data/tradeSearch";
 
 type SortKey =
   | "tonnes-desc"
@@ -21,6 +22,10 @@ function tonnes(value: number): string {
   return value.toLocaleString();
 }
 
+function byName(a: string, b: string): number {
+  return tradeCountryName(a).localeCompare(tradeCountryName(b));
+}
+
 function sortArcs(arcs: GlobeArc[], sort: SortKey): GlobeArc[] {
   const copy = [...arcs];
   switch (sort) {
@@ -35,9 +40,9 @@ function sortArcs(arcs: GlobeArc[], sort: SortKey): GlobeArc[] {
     case "not-allocated-desc":
       return copy.sort((a, b) => b.notAllocatedTonnes - a.notAllocatedTonnes);
     case "from-asc":
-      return copy.sort((a, b) => a.from.localeCompare(b.from) || b.tonnes - a.tonnes);
+      return copy.sort((a, b) => byName(a.from, b.from) || b.tonnes - a.tonnes);
     case "to-asc":
-      return copy.sort((a, b) => a.to.localeCompare(b.to) || b.tonnes - a.tonnes);
+      return copy.sort((a, b) => byName(a.to, b.to) || b.tonnes - a.tonnes);
     case "flow-asc":
       return copy.sort(
         (a, b) =>
@@ -52,16 +57,11 @@ export default function TradeExplorer() {
   const [sort, setSort] = useState<SortKey>("tonnes-desc");
 
   const rows = useMemo(() => {
-    const text = query.trim().toLowerCase();
-    const filtered = WasteTradeArcs.filter((arc) => {
-      if (flowType !== "all" && arc.flowType !== flowType) return false;
-      if (!text) return true;
-      return (
-        arc.label.toLowerCase().includes(text) ||
-        arc.from.toLowerCase().includes(text) ||
-        arc.to.toLowerCase().includes(text)
-      );
-    });
+    const filtered = WasteTradeArcs.filter(
+      (arc) =>
+        (flowType === "all" || arc.flowType === flowType) &&
+        matchesFlow(arc, query),
+    );
     return sortArcs(filtered, sort);
   }, [query, flowType, sort]);
 
@@ -85,7 +85,7 @@ export default function TradeExplorer() {
             className="trade-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Country or label, e.g. BE or NL"
+            placeholder="Country or code, e.g. Belgium or BE"
           />
         </label>
         <label className="field">
@@ -150,8 +150,8 @@ export default function TradeExplorer() {
             {rows.map((arc) => (
               <tr key={arc.label}>
                 <td>{arc.label}</td>
-                <td>{arc.from}</td>
-                <td>{arc.to}</td>
+                <td>{tradeCountryName(arc.from)}</td>
+                <td>{tradeCountryName(arc.to)}</td>
                 <td className="num">{tonnes(arc.tonnes)}</td>
                 <td className="num">{tonnes(arc.recoveryTonnes)}</td>
                 <td className="num">{tonnes(arc.disposalTonnes)}</td>
