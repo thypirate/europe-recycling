@@ -11,10 +11,19 @@ import {
   formatCompareParam,
   parseCompareParam,
   countryByCode,
+  breakYears,
+  flagText,
   recyclingData,
   noDataColor,
 } from "../src/data/recycling.ts";
 import { WasteTradeArcs } from "../src/data/wasteTrade.ts";
+import { matchesFlow, tradeCountryName } from "../src/data/tradeSearch.ts";
+import { europeOutlines } from "../src/data/europeMap.ts";
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  project,
+} from "../src/data/mapProjection.ts";
 import {
   EUROPE_VIEW,
   arcTooltip,
@@ -219,4 +228,60 @@ test("arc tooltip shows the not-allocated part only when it is above zero", () =
   const luFr = WasteTradeArcs.find((a) => a.label === "LU → FR")!;
   assert.equal(luFr.notAllocatedTonnes, 0);
   assert.doesNotMatch(arcTooltip(luFr, "env_wasship", 2024), /not allocated/);
+});
+
+test("Eurostat flags are described and breaks are listed", () => {
+  assert.equal(flagText(undefined), "");
+  assert.equal(flagText("be"), "break in time series, estimated");
+  assert.equal(flagText("z"), 'Eurostat flag "z"');
+  const year = (y: number, flags?: string) => ({
+    year: y,
+    recyclingRate: 1,
+    totalTonnes: 1,
+    flags,
+  });
+  // A break in the first year has no earlier year to differ from.
+  assert.deepEqual(
+    breakYears([year(2000, "b"), year(2001), year(2002, "be"), year(2003, "e")]),
+    [2002],
+  );
+  // Poland's drop from 2022 to 2023 is a break, not a real fall.
+  assert.ok(breakYears(countryByCode("PL")!.municipalHistory!).includes(2023));
+});
+
+test("shipment search accepts country names and codes", () => {
+  const find = (q: string) => WasteTradeArcs.filter((a) => matchesFlow(a, q));
+  assert.equal(find("  ").length, WasteTradeArcs.length);
+  assert.ok(find("Belgium").length > 0);
+  assert.deepEqual(find("belgium"), find("BE"));
+  assert.deepEqual(find("United Kingdom"), find("UK"));
+  // "NL" is a code, so it does not also find Finland.
+  assert.ok(find("nl").every((a) => a.from === "NL" || a.to === "NL"));
+  assert.equal(find("BE → NL").length, 1);
+  assert.equal(find("Atlantis").length, 0);
+  for (const a of WasteTradeArcs) {
+    assert.notEqual(tradeCountryName(a.from), a.from);
+    assert.notEqual(tradeCountryName(a.to), a.to);
+  }
+});
+
+test("the flat map holds every country and shipment end", () => {
+  const margin = 15; // a selected dot stays inside the frame
+  const inFrame = (lat: number, lng: number) => {
+    const { x, y } = project(lat, lng);
+    return (
+      x >= margin &&
+      x <= MAP_WIDTH - margin &&
+      y >= margin &&
+      y <= MAP_HEIGHT - margin
+    );
+  };
+  for (const c of recyclingData) {
+    assert.ok(inFrame(c.lat, c.lng), `${c.code} is outside the map`);
+    assert.ok(europeOutlines.some((o) => o.code === c.code), c.code);
+  }
+  for (const a of WasteTradeArcs) {
+    assert.ok(inFrame(a.startLat, a.startLng), a.label);
+    assert.ok(inFrame(a.endLat, a.endLng), a.label);
+  }
 });
