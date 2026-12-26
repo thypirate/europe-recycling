@@ -6,6 +6,7 @@ import {
   ranked,
   rankOf,
   barWidth,
+  countryByCode,
   recyclingData,
   noDataColor,
 } from "../src/data/recycling.ts";
@@ -81,6 +82,26 @@ test("bar widths stay inside the track while the printed value is kept", () => {
   assert.equal(barWidth(39.5), 39.5);
   assert.equal(barWidth(null), 0);
   assert.equal(formatRate(120.3), "120.3%");
+});
+
+test("each dataset link matches the values and year it backs", () => {
+  for (const c of recyclingData) {
+    if (c.recyclingRate !== null) {
+      assert.ok(c.municipalSourceUrl?.startsWith("https://"), c.code);
+    } else {
+      assert.equal(c.municipalSourceUrl, null, c.code);
+    }
+    const hasPackaging =
+      c.plasticRate !== null || c.paperRate !== null || c.glassRate !== null;
+    assert.equal(c.packagingSourceUrl !== null, hasPackaging, c.code);
+    if (hasPackaging) {
+      assert.ok(c.packagingSourceUrl?.startsWith("https://"), c.code);
+    }
+  }
+  // Switzerland's municipal figure comes from BAFU, not Eurostat.
+  assert.match(countryByCode("CH")!.municipalSourceUrl!, /bafu\.admin\.ch/);
+  assert.match(countryByCode("PT")!.municipalSourceUrl!, /env_wasmun/);
+  assert.match(countryByCode("PT")!.packagingSourceUrl!, /env_waspacr/);
 });
 
 test("country keys are unique and shipment totals descend", () => {

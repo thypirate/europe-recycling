@@ -31,10 +31,13 @@ shows "No data" without a bar. If two countries have the same municipal
 rate, they share the same rank.
 
 Municipal data and packaging data can come from different years. The sidebar
-shows each year next to its own metric, and says "year unknown" when the
-source note gives no year for the packaging data. Bar widths are capped at
-100%, so reported values above 100% (Iceland paper, Slovenia glass) stay
-inside the track and keep their printed number.
+shows each year next to its own metric and values, with the dataset link for
+that group beside the year (Eurostat `env_wasmun` for municipal figures,
+Eurostat `env_waspacr` for packaging, and the BAFU waste statistics PDF for
+Switzerland). It says "year unknown" when the source note gives no year for
+the packaging data. Bar widths are capped at 100%, so reported values above
+100% (Iceland paper, Slovenia glass) stay inside the track and keep their
+printed number.
 
 Click a country dot, or choose a country from the list on the first screen.
 The **Load 3D globe** button loads the 3D view on demand. The globe has

@@ -96,7 +96,15 @@ files:
   (`2023`, `2022`, or `null` when the note is silent or the data is
   missing). The sidebar shows the municipal year beside the overall rate and
   the packaging year beside the material bars ("Packaging data year
-  unknown" when null). A second link opens the packaging dataset.
+  unknown" when null), each with its own dataset link.
+- `source` and the single `sourceUrl` are replaced by
+  `municipalSourceUrl` and `packagingSourceUrl` (`string | null`). Municipal
+  rows link to Eurostat `env_wasmun`; Switzerland links to the BAFU waste
+  statistics overview PDF (the note says its figure is not from Eurostat);
+  Liechtenstein has no municipal link because it has no municipal values.
+  Packaging rows with values link to Eurostat `env_waspacr`; the four rows
+  without packaging values have no link. The bottom box now holds only the
+  source note.
 - `barWidth` caps the bar at 100% but `formatRate` still prints the reported
   number (120.3%).
 - `rankOf` gives equal rates a shared rank and skips the next rank
@@ -126,8 +134,9 @@ files:
 **Test.** `tests/recycling.test.ts` now also checks that the four flagged
 countries have `null` packaging values and no other country does, that
 material years are never after the municipal year, that equal rates share a
-rank, and that bar widths stay at or below 100% while the printed value is
-unchanged. A manual check in Chromium (Local browser, dev server) covered
+rank, that bar widths stay at or below 100% while the printed value is
+unchanged, and that each dataset link matches the values and year it backs
+(including the BAFU link for Switzerland). A manual check in Chromium (Local browser, dev server) covered
 the country list, the Liechtenstein and Switzerland sidebars, the globe
 sizing (canvas matched its section), the pause and reset controls, and the
 WebGL-off message. The error boundary fallback for a failed chunk download
@@ -142,12 +151,12 @@ npm run lint
 npm run build
 ```
 
-Result: 7 tests pass, lint passes, the build passes. The build reports a
-small entry file (about 66 kB gzipped) and a separate globe chunk (about
+Result: 8 tests pass, lint passes, the build passes. The build reports a
+small entry file (about 67 kB gzipped) and a separate globe chunk (about
 517 kB gzipped). Vite still warns that the globe chunk is larger than
 500 kB. These are build sizes; browser time was not measured.
 
 Not done from the review: the country comparison feature, historical
 timeline, waste trade explorer, 2D map, Vitest/Playwright, and an
-explanation for the Belgium–Netherlands shipment difference. Focus
-handling for the details panel (focus trap and Escape) is also still open.
+explanation for the Belgium–Netherlands shipment difference. Focus handling
+for the details panel (focus trap and Escape) is also still open.

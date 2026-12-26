@@ -5,7 +5,6 @@ import {
   ranked,
   rankOf,
   barWidth,
-  packagingDatasetUrl,
 } from "../data/recycling";
 
 interface Props {
@@ -60,6 +59,26 @@ function Bar({
   );
 }
 
+function DatasetLink({
+  href,
+  label,
+}: {
+  href: string | null;
+  label: string;
+}) {
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      style={{ color: "#1D1128", textDecoration: "underline" }}
+    >
+      {label} ↗
+    </a>
+  );
+}
+
 function Rank({ country }: { country: CountryRecycling }) {
   const rank = rankOf(country);
   if (rank === null) {
@@ -77,10 +96,6 @@ export default function Sidebar({ selected, onClose }: Props) {
   if (!selected) return null;
 
   const color = getColor(selected.recyclingRate);
-  const hasMaterial =
-    selected.plasticRate !== null ||
-    selected.paperRate !== null ||
-    selected.glassRate !== null;
 
   return (
     <div
@@ -178,8 +193,23 @@ export default function Sidebar({ selected, onClose }: Props) {
             ? "Generation unavailable"
             : selected.totalTonnes.toLocaleString() + "k tonnes/year"}
         </div>
-        <div style={{ fontSize: 11, color: "#1D1128", marginTop: 6 }}>
-          Municipal data year: <strong>{selected.year}</strong>
+        <div
+          style={{
+            fontSize: 11,
+            color: "#1D1128",
+            marginTop: 6,
+            display: "flex",
+            justifyContent: "center",
+            gap: 8,
+          }}
+        >
+          <span>
+            Municipal data year: <strong>{selected.year}</strong>
+          </span>
+          <DatasetLink
+            href={selected.municipalSourceUrl}
+            label="Municipal dataset"
+          />
         </div>
       </div>
 
@@ -206,6 +236,11 @@ export default function Sidebar({ selected, onClose }: Props) {
             {selected.materialYear === null
               ? "Packaging data year unknown"
               : `Packaging data year: ${selected.materialYear}`}
+            {" · "}
+            <DatasetLink
+              href={selected.packagingSourceUrl}
+              label="Packaging dataset"
+            />
           </span>
         </div>
         <Bar label="Plastic" value={selected.plasticRate} color="#5e2bff" />
@@ -237,50 +272,14 @@ export default function Sidebar({ selected, onClose }: Props) {
             letterSpacing: 2,
           }}
         >
-          Data Source
+          Source notes
         </div>
-        <a
-          href={selected.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            fontSize: 12,
-            color: "#1D1128",
-            lineHeight: 1.5,
-            textDecoration: "none",
-            wordBreak: "break-word",
-          }}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.textDecoration = "underline")
-          }
-          onMouseLeave={(e) => (e.currentTarget.style.textDecoration = "none")}
-        >
-          {selected.source} ↗
-        </a>
-        {hasMaterial && (
-          <a
-            href={packagingDatasetUrl}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              fontSize: 12,
-              color: "#1D1128",
-              lineHeight: 1.5,
-              textDecoration: "none",
-            }}
-          >
-            Packaging dataset ↗
-          </a>
-        )}
         {selected.sourceNote && (
           <div
             style={{
               fontSize: 11,
               color: "#1D1128",
               lineHeight: 1.6,
-              borderTop: "1px solid rgba(94,43,255,0.12)",
-              paddingTop: 8,
-              marginTop: 2,
             }}
           >
             {selected.sourceNote}

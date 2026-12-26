@@ -10,8 +10,8 @@ export interface CountryRecycling {
   glassRate: number | null; // % of glass recycled; null when unavailable
   year: number; // reference year for municipal waste data
   materialYear: number | null; // packaging data year; null when the note is silent or unavailable
-  source: string; // organisation / report
-  sourceUrl: string; // direct link to the dataset or report
+  municipalSourceUrl: string | null; // dataset for municipal rate and generation; null when unavailable
+  packagingSourceUrl: string | null; // dataset for material rates; null when unavailable
   sourceNote?: string; // methodology caveat
 }
 
@@ -19,6 +19,8 @@ const EUROSTAT_MUN =
   "https://ec.europa.eu/eurostat/databrowser/view/env_wasmun/default/table?lang=en";
 const EUROSTAT_PKG =
   "https://ec.europa.eu/eurostat/databrowser/view/env_waspacr/default/table?lang=en";
+const BAFU_WASTE_2023 =
+  "https://www.bafu.admin.ch/dam/en/sd-web/ckykEi0fj6G1/abfallmengen_und_recycling_2023_im_ueberblick.pdf";
 
 export const recyclingData: CountryRecycling[] = [
   {
@@ -33,8 +35,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 80.6,
     year: 2024,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "Includes composting & digestion. Germany's Duales System underpins high rates.",
   },
@@ -50,8 +52,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 83.7,
     year: 2024,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "France has a legal target of 65% by 2025; currently behind schedule.",
   },
@@ -67,8 +69,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 77.4,
     year: 2023,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2023. Material rates: env_waspacr 2023.",
   },
@@ -84,8 +86,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 69.8,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -101,8 +103,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 69.7,
     year: 2024,
     materialYear: 2022,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2022.",
   },
@@ -118,8 +120,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 80.6,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -135,8 +137,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: null,
     year: 2024,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_MUN,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: null,
     sourceNote: "Packaging rates: no data reported.",
   },
   {
@@ -151,8 +153,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 25.9,
     year: 2023,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "Landfill still dominates; among the lowest recycling rates in the EU.",
   },
@@ -168,8 +170,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: null,
     year: 2023,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_MUN,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: null,
     sourceNote: "Packaging rates: no data reported.",
   },
   {
@@ -184,8 +186,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 55.9,
     year: 2024,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "Recycling rate from env_wasmun (municipal waste); packaging rates from env_waspacr.",
   },
@@ -201,8 +203,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 84.7,
     year: 2024,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "Sweden incinerates ~50% for energy; recycling rate reflects material recovery only.",
   },
@@ -218,8 +220,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 29.8,
     year: 2024,
     materialYear: 2022,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2022.",
   },
@@ -235,8 +237,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 79.3,
     year: 2023,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2023. Material rates: env_waspacr 2023.",
   },
@@ -252,8 +254,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: null,
     year: 2023,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_MUN,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: null,
     sourceNote: "Packaging rates: no data reported.",
   },
   {
@@ -268,8 +270,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 68.9,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -285,8 +287,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 91.7,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -302,8 +304,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 77.3,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -319,8 +321,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 80.4,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -336,8 +338,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 83.3,
     year: 2023,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2023. Material rates: env_waspacr 2023.",
   },
@@ -353,8 +355,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 62.5,
     year: 2024,
     materialYear: 2022,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2022.",
   },
@@ -370,8 +372,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 74.8,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -387,8 +389,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 112.0,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -404,8 +406,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 69.3,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -421,8 +423,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 68.0,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -438,8 +440,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 39.4,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -455,8 +457,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 92.1,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -472,8 +474,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 65.2,
     year: 2024,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2024. Material rates: env_waspacr 2023.",
   },
@@ -489,8 +491,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 59.5,
     year: 2023,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun 2023. Material rates: env_waspacr 2023.",
   },
@@ -506,8 +508,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 36.9,
     year: 2023,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: EUROSTAT_MUN,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "High landfill dependency; lowest recycling rate in the dataset.",
   },
@@ -523,8 +525,8 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: null,
     year: 2023,
     materialYear: null,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_MUN,
+    municipalSourceUrl: BAFU_WASTE_2023,
+    packagingSourceUrl: null,
     sourceNote:
       "Packaging rates: no data reported. Data from Federal Office for the Environment (BAFU/FOEN); not in Eurostat.",
   },
@@ -540,14 +542,12 @@ export const recyclingData: CountryRecycling[] = [
     glassRate: 76.7,
     year: 2023,
     materialYear: 2023,
-    source: "Eurostat env_wasmun / env_waspacr",
-    sourceUrl: EUROSTAT_PKG,
+    municipalSourceUrl: null,
+    packagingSourceUrl: EUROSTAT_PKG,
     sourceNote:
       "recyclingRate/totalTonnes: env_wasmun None. Material rates: env_waspacr 2023.",
   },
 ];
-
-export const packagingDatasetUrl = EUROSTAT_PKG;
 
 // One set of bands for the globe, the sidebar and the legend. These match the
 // colours published in the README.
@@ -595,4 +595,8 @@ export function rankOf(country: CountryRecycling): number | null {
 export function barWidth(rate: number | null): number {
   if (rate === null) return 0;
   return Math.min(Math.max(rate, 0), 100);
+}
+
+export function countryByCode(code: string): CountryRecycling | null {
+  return recyclingData.find((c) => c.code === code) ?? null;
 }
