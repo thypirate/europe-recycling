@@ -11,6 +11,8 @@ import {
   WasteTradeSource,
   type GlobeArc,
 } from "../data/wasteTrade";
+import earthTexture from "../assets/earth-night.jpg";
+import earthBump from "../assets/earth-topology.png";
 import { EUROPE_VIEW, arcTooltip, autoRotate, visibleArcs } from "../data/globe";
 
 interface GlobePoint {
@@ -20,13 +22,6 @@ interface GlobePoint {
   color: string;
   country: CountryRecycling;
 }
-
-// Pinned to the installed three-globe version so the image URLs do not change
-// under the app.
-const EARTH_TEXTURE =
-  "https://unpkg.com/three-globe@2.45.2/example/img/earth-night.jpg";
-const EARTH_BUMP =
-  "https://unpkg.com/three-globe@2.45.2/example/img/earth-topology.png";
 
 export default function Globe({
   onSelect,
@@ -127,8 +122,8 @@ export default function Globe({
           width={size.width}
           height={size.height}
           backgroundColor="rgba(0,0,0,0)"
-          globeImageUrl={EARTH_TEXTURE}
-          bumpImageUrl={EARTH_BUMP}
+          globeImageUrl={earthTexture}
+          bumpImageUrl={earthBump}
           atmosphereColor="#4488ff"
           atmosphereAltitude={0.18}
           pointsData={points}
