@@ -26,12 +26,11 @@ test("zero and missing data have different meanings", () => {
 });
 
 test("material rates without a source value are missing, not zero", () => {
-  const codes = ["BE", "CZ", "BG", "CH"];
   for (const c of recyclingData) {
     const values = [c.plasticRate, c.paperRate, c.glassRate];
-    if (codes.includes(c.code)) {
+    if (c.code === "CH") {
       assert.deepEqual(values, [null, null, null], c.code);
-      assert.ok(c.sourceNote, c.code);
+      assert.equal(c.materialYear, null, c.code);
     } else {
       assert.ok(
         values.every((v) => typeof v === "number" && v > 0),
@@ -41,18 +40,20 @@ test("material rates without a source value are missing, not zero", () => {
   }
 });
 
-test("material years come from the source notes and are never after the municipal year", () => {
+test("material years are set only with material data and never after the municipal year", () => {
   const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
-  assert.equal(byCode.ES.materialYear, 2023);
-  assert.equal(byCode.PL.materialYear, 2022);
-  assert.equal(byCode.LI.materialYear, 2023);
-  assert.equal(byCode.PT.materialYear, null); // Note gives no material year.
+  assert.equal(byCode.ES.materialYear, 2024);
+  assert.equal(byCode.BG.materialYear, 2022); // Oldest packaging year in the data.
+  assert.equal(byCode.LI.materialYear, 2024); // No municipal rate to compare.
+  assert.equal(byCode.CH.materialYear, null);
   for (const c of recyclingData) {
-    if (c.materialYear !== null) {
-      assert.ok(c.materialYear <= c.year, c.code);
-    }
     if (c.plasticRate === null) {
       assert.equal(c.materialYear, null, c.code);
+    }
+    // Liechtenstein has no municipal rate, so its 2024 packaging year is not
+    // compared with the municipal year field (2023).
+    if (c.materialYear !== null && c.recyclingRate !== null) {
+      assert.ok(c.materialYear <= c.year, c.code);
     }
   }
 });
@@ -68,8 +69,10 @@ test("countries with equal rates share a rank", () => {
   const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
   assert.equal(rankOf(byCode.LI), null);
   assert.equal(rankOf(ranked[0]), 1);
-  assert.equal(rankOf(byCode.NL), rankOf(byCode.LU)); // Both 57.0%.
-  assert.equal(rankOf(byCode.PT), rankOf(byCode.MT)); // Both 25.7%.
+  // No two countries share a rate in the current data, so use a copy of the
+  // top country to check that an equal rate gets the same rank.
+  const copy = { ...ranked[0], code: "ZZ" };
+  assert.equal(rankOf(copy), rankOf(ranked[0]));
   for (const a of ranked) {
     for (const b of ranked) {
       const ra = rankOf(a)!;
@@ -82,12 +85,16 @@ test("countries with equal rates share a rank", () => {
 
 test("a shared rank is marked as tied", () => {
   const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
-  assert.equal(isTied(byCode.NL), true); // 57.0% with Luxembourg.
-  assert.equal(isTied(byCode.LU), true);
-  assert.equal(isTied(byCode.PT), true); // 25.7% with Malta.
-  assert.equal(isTied(byCode.MT), true);
-  assert.equal(isTied(byCode.DE), false);
   assert.equal(isTied(byCode.LI), false);
+  // No two countries share a rate in the current data, so every country is
+  // untied. The rule is checked against the number of countries per rate, so
+  // this stays correct if a future refresh creates a tie.
+  for (const c of ranked) {
+    const sameRate = ranked.filter(
+      (x) => x.recyclingRate === c.recyclingRate,
+    ).length;
+    assert.equal(isTied(c), sameRate > 1, c.code);
+  }
 });
 
 test("bar widths stay inside the track while the printed value is kept", () => {
@@ -134,12 +141,17 @@ test("difference is shown only for the same year and both rates", () => {
   const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
   const sameYear = compareRates(byCode.PT, byCode.ES); // Both 2024.
   assert.equal(sameYear.reason, "same-year");
-  assert.equal(sameYear.difference, 16.8);
+  assert.equal(sameYear.difference, 9.6); // 42.5 - 32.9.
   // 65.1 - 42.5 is 22.599999... in floating point; round once for display.
-  assert.equal(compareRates(byCode.DE, byCode.ES).difference, 22.6);
-  const otherYear = compareRates(byCode.PT, byCode.IT); // 2024 vs 2023.
-  assert.equal(otherYear.reason, "different-year");
-  assert.equal(otherYear.difference, null);
+  const synthetic = { ...byCode.ES, recyclingRate: 65.1 };
+  assert.equal(compareRates(synthetic, byCode.ES).difference, 22.6);
+  // Use a country whose municipal year differs from Portugal's.
+  const otherYear = recyclingData.find(
+    (c) => c.recyclingRate !== null && c.year !== byCode.PT.year,
+  )!;
+  const different = compareRates(byCode.PT, otherYear);
+  assert.equal(different.reason, "different-year");
+  assert.equal(different.difference, null);
   const missing = compareRates(byCode.PT, byCode.LI);
   assert.equal(missing.reason, "missing-rate");
   assert.equal(missing.difference, null);

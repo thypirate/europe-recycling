@@ -21,7 +21,7 @@ export const WasteTradeSource = {
   "title": "Transboundary shipments of notified waste by partner, hazardousness and waste management operations",
   "url": "https://ec.europa.eu/eurostat/databrowser/view/env_wasship/default/table?lang=en",
   "year": 2024,
-  "retrieved": "2026-10-21",
+  "retrieved": "2026-12-26",
   "note": "Exports reported by the exporting country, hazardous and non-hazardous, in tonnes. Largest 40 flows between countries on the globe. Recovery/disposal when that operation is ≥ 75% of the flow, otherwise mixed."
 } as const;
 
@@ -35,8 +35,8 @@ export const WasteTradeArcs: GlobeArc[] = [
     "label": "BE → NL",
     "from": "BE",
     "to": "NL",
-    "tonnes": 3389180,
-    "recoveryTonnes": 3363056,
+    "tonnes": 3389168,
+    "recoveryTonnes": 3363044,
     "disposalTonnes": 14770,
     "flowType": "recovery"
   },
@@ -139,20 +139,6 @@ export const WasteTradeArcs: GlobeArc[] = [
     "flowType": "recovery"
   },
   {
-    "startLat": 46.23,
-    "startLng": 2.21,
-    "endLat": 50.5,
-    "endLng": 4.47,
-    "color": "#00ff88cc",
-    "label": "FR → BE",
-    "from": "FR",
-    "to": "BE",
-    "tonnes": 900006,
-    "recoveryTonnes": 873638,
-    "disposalTonnes": 26368,
-    "flowType": "recovery"
-  },
-  {
     "startLat": 51.16,
     "startLng": 10.45,
     "endLat": 52.13,
@@ -164,6 +150,20 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 781348,
     "recoveryTonnes": 779764,
     "disposalTonnes": 1584,
+    "flowType": "recovery"
+  },
+  {
+    "startLat": 46.23,
+    "startLng": 2.21,
+    "endLat": 50.5,
+    "endLng": 4.47,
+    "color": "#00ff88cc",
+    "label": "FR → BE",
+    "from": "FR",
+    "to": "BE",
+    "tonnes": 771619,
+    "recoveryTonnes": 745251,
+    "disposalTonnes": 26368,
     "flowType": "recovery"
   },
   {
@@ -217,9 +217,9 @@ export const WasteTradeArcs: GlobeArc[] = [
     "label": "LU → DE",
     "from": "LU",
     "to": "DE",
-    "tonnes": 390713,
-    "recoveryTonnes": 183006,
-    "disposalTonnes": 207708,
+    "tonnes": 402139,
+    "recoveryTonnes": 164792,
+    "disposalTonnes": 237348,
     "flowType": "mixed"
   },
   {
