@@ -1,35 +1,27 @@
 import { useMemo, useState } from "react";
-import { recyclingData, getColor, formatRate, type CountryRecycling } from "../data/recycling";
+import {
+  recyclingData,
+  countryByCode,
+  getColor,
+  formatRate,
+  type CountryRecycling,
+} from "../data/recycling";
 import { WasteTradeArcs, type GlobeArc } from "../data/wasteTrade";
 import { visibleArcs } from "../data/globe";
-
-const WIDTH = 900;
-const HEIGHT = 600;
-const MIN_LNG = -12;
-const MAX_LNG = 32;
-const MIN_LAT = 34;
-const MAX_LAT = 72;
-
-function project(lat: number, lng: number): { x: number; y: number } {
-  const x = ((lng - MIN_LNG) / (MAX_LNG - MIN_LNG)) * WIDTH;
-  const y = ((MAX_LAT - lat) / (MAX_LAT - MIN_LAT)) * HEIGHT;
-  return { x, y };
-}
+import { europeOutlines } from "../data/europeMap";
+import { MAP_HEIGHT, MAP_WIDTH, project } from "../data/mapProjection";
 
 function arcPath(arc: GlobeArc): string {
   const start = project(arc.startLat, arc.startLng);
   const end = project(arc.endLat, arc.endLng);
-  const midLng = (arc.startLng + arc.endLng) / 2;
-  const midLat = (arc.startLat + arc.endLat) / 2;
-  const mid = project(midLat, midLng);
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const length = Math.hypot(dx, dy) || 1;
   const offset = Math.min(80, length * 0.18);
   const nx = -dy / length;
   const ny = dx / length;
-  const cx = mid.x + nx * offset;
-  const cy = mid.y + ny * offset;
+  const cx = (start.x + end.x) / 2 + nx * offset;
+  const cy = (start.y + end.y) / 2 + ny * offset;
   return `M ${start.x} ${start.y} Q ${cx} ${cy} ${end.x} ${end.y}`;
 }
 
@@ -38,8 +30,8 @@ function arcWidth(tonnes: number): number {
 }
 
 interface Props {
-  onSelect?: (country: CountryRecycling | null) => void;
-  selectedCode?: string | null;
+  onSelect: (country: CountryRecycling | null) => void;
+  selectedCode: string | null;
 }
 
 export default function Map2D({ onSelect, selectedCode }: Props) {
@@ -70,69 +62,97 @@ export default function Map2D({ onSelect, selectedCode }: Props) {
       </div>
       <svg
         className="map2d-svg"
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="img"
-        aria-label="Map of Europe with recycling rates and waste shipments"
+        viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+        role="group"
+        aria-label="Countries by municipal recycling rate"
       >
-        <rect
-          x="0"
-          y="0"
-          width={WIDTH}
-          height={HEIGHT}
-          fill="rgba(6, 10, 18, 0.6)"
-        />
-        {arcs.map((arc) => (
-          <path
-            key={arc.label}
-            d={arcPath(arc)}
-            fill="none"
-            stroke={arc.color.slice(0, 7)}
-            strokeWidth={arcWidth(arc.tonnes)}
-            strokeOpacity="0.75"
-            strokeLinecap="round"
-          >
-            <title>
-              {arc.label}: {arc.tonnes.toLocaleString()} t, recovery{" "}
-              {arc.recoveryTonnes.toLocaleString()} t, disposal{" "}
-              {arc.disposalTonnes.toLocaleString()} t
-              {arc.notAllocatedTonnes > 0
-                ? `, not allocated ${arc.notAllocatedTonnes.toLocaleString()} t`
-                : ""}
-            </title>
-          </path>
-        ))}
+        {/* Outlines give a larger click target. Keyboard and screen reader
+            users have the dots, which carry the same action. */}
+        <g aria-hidden="true">
+          {europeOutlines.map((outline) => {
+            const country = outline.code ? countryByCode(outline.code) : null;
+            return (
+              <path
+                key={outline.name}
+                d={outline.d}
+                className={`map2d-land${country ? " has-data" : ""}`}
+                style={
+                  country
+                    ? { fill: getColor(country.recyclingRate) }
+                    : undefined
+                }
+                onClick={country ? () => onSelect(country) : undefined}
+              >
+                <title>
+                  {country
+                    ? `${country.country}: ${formatRate(country.recyclingRate)}`
+                    : outline.name}
+                </title>
+              </path>
+            );
+          })}
+        </g>
+        {/* The waste shipments table lists the same flows as text. */}
+        <g aria-hidden="true">
+          {arcs.map((arc) => (
+            <path
+              key={arc.label}
+              d={arcPath(arc)}
+              fill="none"
+              stroke={arc.color.slice(0, 7)}
+              strokeWidth={arcWidth(arc.tonnes)}
+              strokeOpacity="0.75"
+              strokeLinecap="round"
+            >
+              <title>
+                {arc.label}: {arc.tonnes.toLocaleString()} t, recovery{" "}
+                {arc.recoveryTonnes.toLocaleString()} t, disposal{" "}
+                {arc.disposalTonnes.toLocaleString()} t
+                {arc.notAllocatedTonnes > 0
+                  ? `, not allocated ${arc.notAllocatedTonnes.toLocaleString()} t`
+                  : ""}
+              </title>
+            </path>
+          ))}
+        </g>
         {points.map(({ country, x, y }) => {
           const selected = selectedCode === country.code;
+          const label = `${country.country}: ${formatRate(country.recyclingRate)}`;
           return (
-            <g key={country.code}>
+            <g
+              key={country.code}
+              className="map2d-dot"
+              role="button"
+              tabIndex={0}
+              aria-label={label}
+              onClick={() => onSelect(country)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect(country);
+                }
+              }}
+            >
+              <title>{label}</title>
               <circle
                 cx={x}
                 cy={y}
-                r={selected ? 7 : 5}
+                r={selected ? 13 : 10}
                 fill={getColor(country.recyclingRate)}
-                stroke={selected ? "#ffffff" : "rgba(255,255,255,0.5)"}
-                strokeWidth={selected ? 2 : 1}
-                style={{ cursor: onSelect ? "pointer" : "default" }}
-                onClick={() => onSelect?.(country)}
-                tabIndex={onSelect ? 0 : -1}
-                onKeyDown={(event) => {
-                  if (onSelect && (event.key === "Enter" || event.key === " ")) {
-                    event.preventDefault();
-                    onSelect(country);
-                  }
-                }}
-              >
-                <title>
-                  {country.country}: {formatRate(country.recyclingRate)}
-                </title>
-              </circle>
+                stroke={selected ? "#ffffff" : "#04070d"}
+                strokeWidth={selected ? 2.5 : 1}
+              />
+              <text x={x} y={y} dy="0.36em" textAnchor="middle">
+                {country.code}
+              </text>
             </g>
           );
         })}
       </svg>
       <p className="map2d-note">
-        A flat view of the same country dots and shipment arcs. Colours match
-        the legend above.
+        A flat view of the same country dots and shipment arcs. Select a country
+        for its details. Colours match the recycling rate legend. Outlines:
+        Natural Earth.
       </p>
     </section>
   );

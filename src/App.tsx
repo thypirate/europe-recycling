@@ -3,7 +3,6 @@ import Sidebar from "./components/Sidebar";
 import Legend from "./components/Legend";
 import Compare from "./components/Compare";
 import TradeExplorer from "./components/TradeExplorer";
-import Map2D from "./components/Map2D";
 import GlobeErrorBoundary from "./components/GlobeErrorBoundary";
 import {
   recyclingData,
@@ -16,6 +15,8 @@ import {
 import { WasteTradeSource } from "./data/wasteTrade";
 
 const Globe = lazy(() => import("./components/Globe"));
+// Only browsers without WebGL need the flat map and its country outlines.
+const Map2D = lazy(() => import("./components/Map2D"));
 
 function hasWebGL(): boolean {
   try {
@@ -109,10 +110,20 @@ export default function App() {
               {showGlobe ? "Hide globe" : "Load 3D globe"}
             </button>
           ) : (
-            <Map2D
-              onSelect={setSelected}
-              selectedCode={selected?.code ?? null}
-            />
+            <GlobeErrorBoundary message="The map could not load. The country list has the same data.">
+              <Suspense
+                fallback={
+                  <p role="status" className="stage-status">
+                    Loading map…
+                  </p>
+                }
+              >
+                <Map2D
+                  onSelect={setSelected}
+                  selectedCode={selected?.code ?? null}
+                />
+              </Suspense>
+            </GlobeErrorBoundary>
           )}
           <label className="field">
             <span className="field-label">

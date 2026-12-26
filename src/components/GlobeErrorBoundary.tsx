@@ -2,6 +2,7 @@ import { Component, type ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
+  message?: string;
 }
 
 interface State {
@@ -18,15 +19,15 @@ export default class GlobeErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown) {
-    console.error("3D globe failed to render", error);
+    console.error("Map view failed to render", error);
   }
 
   render() {
     if (this.state.failed) {
       return (
         <p role="alert" className="stage-status">
-          The 3D globe could not start on this device. The country list above
-          has the same data.
+          {this.props.message ??
+            "The 3D globe could not start on this device. The country list above has the same data."}
         </p>
       );
     }
