@@ -779,8 +779,12 @@ each dot with the visible frame.
   unpkg.com, so the globe does not depend on another site.
 - **Deployment.** `deploy.yml` runs the checks from `check.yml` first and
   publishes only when they pass.
-- **Tests.** The history and shipment browser tests read their expected values
-  from the data, so a data refresh does not break them.
+- **Tests.** The browser tests read their countries and expected values from the
+  data, and the unit tests use made-up rows or general rules, so a data refresh
+  does not break them.
+- **Validator.** It no longer rejects packaging data that is newer than the
+  municipal data. Eurostat updates the two tables separately, and the page
+  shows each year beside its own figures.
 - **Dependencies.** `npm audit fix` updated the lock file: 21 known
   vulnerabilities in development tools before, 0 after.
 - **2D map on phones.** The country codes in the dots are hidden there because

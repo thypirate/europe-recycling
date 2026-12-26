@@ -158,12 +158,6 @@ function checkRecyclingStructure() {
           c.materialYear <= MAX_YEAR,
         `${id}: materialYear ${c.materialYear} is not plausible`,
       );
-      if (c.recyclingRate !== null) {
-        check(
-          c.materialYear <= c.year,
-          `${id}: materialYear ${c.materialYear} is after year ${c.year}`,
-        );
-      }
     }
     check(
       typeof c.sourceNote === "string" && c.sourceNote.length > 0,
