@@ -1,7 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { WasteTradeArcs } from "../src/data/wasteTrade";
+import { matchesFlow, tradeCountryName } from "../src/data/tradeSearch";
 
 // The waste trade explorer lists every shipment flow without the 3D globe.
-// It must show all 40 flows, let the visitor filter them, and sort them.
+// Expected values come from the data, so a data refresh does not break this.
+const number = (value: number) => value.toLocaleString("en-US");
+
 test("waste trade explorer lists, filters and sorts the flows", async ({ page }) => {
   await page.goto("./");
 
@@ -9,25 +13,30 @@ test("waste trade explorer lists, filters and sorts the flows", async ({ page })
   await expect(section).toBeVisible();
 
   const rows = section.locator("tbody tr");
-  await expect(rows).toHaveCount(40);
+  await expect(rows).toHaveCount(WasteTradeArcs.length);
 
-  // Sorting by not-allocated amount puts BE -> NL first.
+  // Sorting by not-allocated amount puts the largest one first.
+  const top = [...WasteTradeArcs].sort(
+    (a, b) => b.notAllocatedTonnes - a.notAllocatedTonnes,
+  )[0];
   await section.getByLabel("Sort by").selectOption("not-allocated-desc");
-  await expect(rows.first()).toContainText("BE → NL");
-  await expect(rows.first()).toContainText("11,354");
+  await expect(rows.first()).toContainText(top.label);
+  await expect(rows.first()).toContainText(number(top.notAllocatedTonnes));
 
-  // Filtering by text narrows the list and keeps the matching flow.
-  await section.getByLabel("Search flows").fill("BE → NL");
+  // Filtering by label narrows the list to that flow.
+  const search = section.getByLabel("Search flows");
+  await search.fill(top.label);
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText("BE → NL");
-  await expect(rows.first()).toContainText("3,389,168");
+  await expect(rows.first()).toContainText(number(top.tonnes));
 
   // A country name finds the flows from and to that country.
-  await section.getByLabel("Search flows").fill("Belgium");
-  await expect(rows).not.toHaveCount(0);
-  for (const row of await rows.all()) await expect(row).toContainText("Belgium");
+  const name = tradeCountryName(top.from);
+  const matches = WasteTradeArcs.filter((arc) => matchesFlow(arc, name));
+  await search.fill(name);
+  await expect(rows).toHaveCount(matches.length);
+  for (const row of await rows.all()) await expect(row).toContainText(name);
 
-  // Clearing the filter restores all 40 flows.
-  await section.getByLabel("Search flows").fill("");
-  await expect(rows).toHaveCount(40);
+  // Clearing the filter restores all flows.
+  await search.fill("");
+  await expect(rows).toHaveCount(WasteTradeArcs.length);
 });

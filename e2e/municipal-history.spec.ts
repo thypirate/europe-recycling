@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { breakYears, countryByCode, flagText } from "../src/data/recycling";
+import {
+  breakYears,
+  countryByCode,
+  flagText,
+  formatRate,
+} from "../src/data/recycling";
 
 test("municipal history slider shows older rates", async ({ page }) => {
   await page.goto("./");
@@ -13,18 +18,28 @@ test("municipal history slider shows older rates", async ({ page }) => {
   const slider = panel.getByRole("slider", { name: "Municipal history year" });
   await expect(slider).toBeVisible();
 
-  // The slider starts on the latest year.
-  await expect(panel.getByText(/2024\s*·\s*32\.9%/)).toBeVisible();
-  await expect(
-    panel.locator(".sidebar-history").getByText(/5,552k tonnes\/year/),
-  ).toBeVisible();
+  const history = countryByCode("PT")!.municipalHistory!;
+  const section = panel.locator(".sidebar-history");
+  const expectYear = async (h: (typeof history)[number]) => {
+    const rate = formatRate(h.recyclingRate);
+    await expect(section).toContainText(`${h.year} · ${rate}`);
+    await expect(section).toContainText(
+      `${h.totalTonnes.toLocaleString("en-US")}k tonnes/year`,
+    );
+    // Screen readers hear the year and rate, not the slider position.
+    await expect(slider).toHaveAttribute("aria-valuetext", `${h.year}, ${rate}`);
+  };
 
-  // Moving it to the first year shows that year's rate and tonnage.
+  // The slider starts on the latest year. Moving it shows the first year.
+  await expectYear(history.at(-1)!);
   await slider.fill("0");
-  await expect(panel.getByText(/1995\s*·\s*9\.7%/)).toBeVisible();
-  await expect(
-    panel.locator(".sidebar-history").getByText(/3,529k tonnes\/year/),
-  ).toBeVisible();
+  await expectYear(history[0]);
+
+  // Pointing at the right end of the chart goes back to the latest year.
+  const chart = section.locator(".history-chart");
+  const box = (await chart.boundingBox())!;
+  await chart.click({ position: { x: box.width - 4, y: box.height / 2 } });
+  await expectYear(history.at(-1)!);
 });
 
 test("municipal history shows Eurostat breaks and flags", async ({ page }) => {
