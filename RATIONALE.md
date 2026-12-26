@@ -642,6 +642,44 @@ zero (LU → FR).
 checks, 0 failed, 0 differences against the live tables. `npm test`
 (18 tests), lint, build and `npm run test:e2e` (2 tests) pass.
 
+## 17. Fixes to the 2D map, history and shipment search
+
+**Problem.** A review of sections 14 to 16 found four faults that the tests
+did not catch:
+
+- Iceland and Cyprus were outside the frame of the 2D map. The test counted
+  31 dots in the page, and a clipped dot still counts.
+- The 2D map had no outlines or labels, and `role="img"` hid its dots from
+  screen readers.
+- The history slider showed changes across Eurostat breaks in time series as
+  if they were real. There are 52 such breaks in 23 countries.
+- The shipment search asked for a country but matched only codes, so
+  "Belgium" found nothing.
+
+**Change.**
+
+- `src/data/mapProjection.ts` holds an equal-area projection that fits all 31
+  countries. `scripts/build-europe-map.ts` uses it to write Natural Earth
+  outlines to `src/data/europeMap.ts`, so outlines and dots always line up.
+- `Map2D.tsx` draws the outlines, puts the country code in each dot, and makes
+  each dot a named button. A click on the outline also works, because the dots
+  are small on a phone. The map loads on demand, so visitors with WebGL do not
+  download the outlines.
+- `deriveMunicipal` stores Eurostat's status flags in `municipalHistory`. A
+  break in a skipped year moves to the next stored year, so it is not lost.
+  `Sidebar.tsx` shows the flags and lists the break years at all times, since
+  a visitor can move across a break without stopping on it.
+- `src/data/tradeSearch.ts` matches country names and codes. An exact code
+  matches only that country; otherwise "NL" would also find Finland. The table
+  shows country names and sorts by them.
+
+**Why it is safe.** No stored figure changed: without the new flags,
+`recycling.ts` is identical to the earlier file.
+
+**Tests.** Unit tests check that every country and shipment end is inside the
+map frame, the flag handling and the search. The Playwright map test compares
+each dot with the visible frame.
+
 ## 16. Municipal history timeline
 
 **Problem.** The details panel showed only the latest municipal recycling

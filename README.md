@@ -42,13 +42,17 @@ stay inside the track and keep its printed number.
 
 When a country has more than one year of municipal data, the details panel
 shows a small timeline slider for those years. Moving it shows that year's
-recycling rate and tonnage.
+recycling rate and tonnage. The panel also shows Eurostat's status flags
+(break in time series, estimated, imputed, provisional) and lists the break
+years, because figures before and after a break are not directly comparable.
+For example, Poland goes from 40.9% in 2022 to 27.6% in 2023, but 2023 is a
+break.
 
 Click a country dot, or choose a country from the list on the first screen.
 The **Load 3D globe** button loads the 3D view on demand. The view starts
 close on Europe. The globe has **Pause rotation**, **Reset view** and **Show
 waste shipments** controls. It starts without rotation when the browser asks
-for reduced motion, and it stops rotating when you select a country. If the browser has no WebGL, the page shows a flat 2D map with the same country dots and shipment arcs, plus the country list. If the globe fails to load, an error
+for reduced motion, and it stops rotating when you select a country. If the browser has no WebGL, the page shows a flat 2D map with country outlines, the same country dots and shipment arcs, plus the country list. Click a country or its dot, or use Tab and Enter, to open its details. If the globe fails to load, an error
 message replaces only the globe.
 
 Opening the country details panel moves focus into it. While it is open, Tab
@@ -80,7 +84,7 @@ Each arc is coloured by the treatment the shipment was notified for:
 
 In 2024 the largest flow is Belgium → Netherlands (3.4 Mt), followed by Netherlands → Germany (2.3 Mt). Luxembourg exports by far the most waste per capita: about 3,170 kg per person, against 354 kg for Belgium, the next highest. None of the 40 largest flows is mostly disposal. Italy's exports to Germany, Sweden and France are mixed.
 
-The same 40 flows are also listed in the **Waste shipments** section on the page, with search, a flow type filter and sorting, so they can be explored without the globe.
+The same 40 flows are also listed in the **Waste shipments** section on the page, with search by country name or code, a flow type filter and sorting, so they can be explored without the globe.
 
 The arc data in `src/data/wasteTrade.ts` is generated, so don't edit it by hand. To rebuild it from the Eurostat API:
 
@@ -120,9 +124,14 @@ npx tsx scripts/fetch-waste-trade.ts    # waste shipment arcs from env_wasship
 The checked-in data was rebuilt from the Eurostat tables on 26 December 2026
 with these scripts (`env_wasmun` updated 15 October 2026, `env_waspacr`
 updated 10 November 2026, `env_wasship` updated 19 November 2026).
-`npx tsx scripts/validate-datasets.ts` passes: 1074 structure checks, 0
+`npx tsx scripts/validate-datasets.ts` passes: 4573 structure checks, 0
 failures and 0 differences against the sources. The helper logic has offline
 tests in `tests/scripts.test.ts`.
+
+The country outlines of the flat map in `src/data/europeMap.ts` are generated
+from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Run
+`npx tsx scripts/build-europe-map.ts` again after a change to
+`src/data/mapProjection.ts`.
 
 ## Getting started
 
