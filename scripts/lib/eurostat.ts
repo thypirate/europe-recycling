@@ -209,6 +209,7 @@ export interface TradeFlow {
   tonnes: number;
   recoveryTonnes: number;
   disposalTonnes: number;
+  notAllocatedTonnes: number;
 }
 
 export function tradeKey(from: string, to: string): string {
@@ -228,6 +229,7 @@ export async function fetchTradeFlows(
     ["wst_oper", "TRT"],
     ["wst_oper", "RCV"],
     ["wst_oper", "DSP"],
+    ["wst_oper", "TRT_NAL"],
   ];
   for (const from of [...new Set(pairs.map((p) => p.from))])
     params.push(["geo", from]);
@@ -252,6 +254,7 @@ export async function fetchTradeFlows(
       tonnes: cell("TRT"),
       recoveryTonnes: cell("RCV"),
       disposalTonnes: cell("DSP"),
+      notAllocatedTonnes: cell("TRT_NAL"),
     });
   }
   return out;

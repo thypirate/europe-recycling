@@ -11,7 +11,7 @@ import {
   WasteTradeSource,
   type GlobeArc,
 } from "../data/wasteTrade";
-import { EUROPE_VIEW, autoRotate, visibleArcs } from "../data/globe";
+import { EUROPE_VIEW, arcTooltip, autoRotate, visibleArcs } from "../data/globe";
 
 interface GlobePoint {
   lat: number;
@@ -157,11 +157,13 @@ export default function Globe({
               Math.min(1.2, Math.sqrt((d as GlobeArc).tonnes / 1000) / 50),
             )
           }
-          arcLabel={(d: object) => {
-            const a = d as GlobeArc;
-            const kt = (t: number) => `${Math.round(t / 1000).toLocaleString()} kt`;
-            return `<b>${a.label}</b>: ${kt(a.tonnes)}<br/>recovery ${kt(a.recoveryTonnes)} · disposal ${kt(a.disposalTonnes)}<br/><small>Eurostat ${WasteTradeSource.dataset}, ${WasteTradeSource.year}</small>`;
-          }}
+          arcLabel={(d: object) =>
+            arcTooltip(
+              d as GlobeArc,
+              WasteTradeSource.dataset,
+              WasteTradeSource.year,
+            )
+          }
           arcAltitudeAutoScale={0.3}
         />
       )}

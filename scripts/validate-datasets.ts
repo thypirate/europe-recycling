@@ -209,10 +209,17 @@ function checkTradeStructure() {
       Number.isFinite(arc.disposalTonnes) && arc.disposalTonnes >= 0,
       `${id}: disposalTonnes is invalid`,
     );
-    // Eurostat can round the parts to 1 t more than the total.
     check(
-      arc.recoveryTonnes + arc.disposalTonnes <= arc.tonnes + 1,
-      `${id}: recovery + disposal is more than the total`,
+      Number.isFinite(arc.notAllocatedTonnes) && arc.notAllocatedTonnes >= 0,
+      `${id}: notAllocatedTonnes is invalid`,
+    );
+    // Recovery, disposal and not allocated add up to the total, but Eurostat
+    // can round the parts by 1 t.
+    const parts =
+      arc.recoveryTonnes + arc.disposalTonnes + arc.notAllocatedTonnes;
+    check(
+      parts <= arc.tonnes + 1 && parts >= arc.tonnes - 1,
+      `${id}: recovery + disposal + not allocated (${parts}) does not match the total ${arc.tonnes}`,
     );
     // Same 0.75 share rule as scripts/fetch-waste-trade.ts.
     const expected =
@@ -327,7 +334,12 @@ async function checkSources() {
       differences.push(`${id}: not found in ${TRADE.dataset}`);
       continue;
     }
-    for (const key of ["tonnes", "recoveryTonnes", "disposalTonnes"] as const) {
+    for (const key of [
+      "tonnes",
+      "recoveryTonnes",
+      "disposalTonnes",
+      "notAllocatedTonnes",
+    ] as const) {
       if (fresh[key] !== arc[key])
         differences.push(
           `${id} ${key}: file ${arc[key]}, ${TRADE.dataset} ${fresh[key]}`,

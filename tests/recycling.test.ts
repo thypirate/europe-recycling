@@ -15,7 +15,12 @@ import {
   noDataColor,
 } from "../src/data/recycling.ts";
 import { WasteTradeArcs } from "../src/data/wasteTrade.ts";
-import { EUROPE_VIEW, autoRotate, visibleArcs } from "../src/data/globe.ts";
+import {
+  EUROPE_VIEW,
+  arcTooltip,
+  autoRotate,
+  visibleArcs,
+} from "../src/data/globe.ts";
 
 test("zero and missing data have different meanings", () => {
   assert.equal(formatRate(0), "0%");
@@ -182,4 +187,36 @@ test("country keys are unique and shipment totals descend", () => {
     assert.ok(arc.tonnes > 0 && arc.from !== arc.to);
     if (i) assert.ok(WasteTradeArcs[i - 1].tonnes >= arc.tonnes);
   });
+});
+
+test("arc splits include the not-allocated treatment", () => {
+  for (const arc of WasteTradeArcs) {
+    assert.ok(
+      Number.isFinite(arc.notAllocatedTonnes) && arc.notAllocatedTonnes >= 0,
+      arc.label,
+    );
+    const parts =
+      arc.recoveryTonnes + arc.disposalTonnes + arc.notAllocatedTonnes;
+    // Eurostat can round the parts by 1 t from the total.
+    assert.ok(Math.abs(arc.tonnes - parts) <= 1, arc.label);
+  }
+  // The gap that the anomaly check found is now stored as its own part.
+  const beNl = WasteTradeArcs.find((a) => a.label === "BE → NL")!;
+  assert.equal(beNl.notAllocatedTonnes, 11354);
+  assert.equal(
+    beNl.recoveryTonnes + beNl.disposalTonnes + beNl.notAllocatedTonnes,
+    beNl.tonnes,
+  );
+});
+
+test("arc tooltip shows the not-allocated part only when it is above zero", () => {
+  const beNl = WasteTradeArcs.find((a) => a.label === "BE → NL")!;
+  const withGap = arcTooltip(beNl, "env_wasship", 2024);
+  assert.match(withGap, /<b>BE → NL<\/b>: 3,389 kt/);
+  assert.match(withGap, /not allocated 11,354 t/);
+  assert.match(withGap, /Eurostat env_wasship, 2024/);
+
+  const luFr = WasteTradeArcs.find((a) => a.label === "LU → FR")!;
+  assert.equal(luFr.notAllocatedTonnes, 0);
+  assert.doesNotMatch(arcTooltip(luFr, "env_wasship", 2024), /not allocated/);
 });

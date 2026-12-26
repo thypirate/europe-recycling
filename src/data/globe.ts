@@ -18,3 +18,19 @@ export function visibleArcs(
 ): GlobeArc[] {
   return showShipments ? arcs : [];
 }
+
+// HTML shown when the pointer is over a waste shipment arc. Tonnes are shown
+// in kilotonnes, as before; the not-allocated part can be small, so it stays in
+// tonnes and appears only when it is above zero.
+export function arcTooltip(
+  arc: GlobeArc,
+  dataset: string,
+  year: number,
+): string {
+  const kt = (t: number) => `${Math.round(t / 1000).toLocaleString()} kt`;
+  const notAllocated =
+    arc.notAllocatedTonnes > 0
+      ? ` · not allocated ${Math.round(arc.notAllocatedTonnes).toLocaleString()} t`
+      : "";
+  return `<b>${arc.label}</b>: ${kt(arc.tonnes)}<br/>recovery ${kt(arc.recoveryTonnes)} · disposal ${kt(arc.disposalTonnes)}${notAllocated}<br/><small>Eurostat ${dataset}, ${year}</small>`;
+}
