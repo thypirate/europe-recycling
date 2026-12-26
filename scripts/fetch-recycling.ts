@@ -30,6 +30,20 @@ import {
   writeRecyclingSource,
 } from "./lib/recyclingFile.ts";
 
+function setMunicipalHistory(
+  block: string,
+  history: { year: number; recyclingRate: number; totalTonnes: number }[],
+): string {
+  const literal = JSON.stringify(history);
+  const re = /^[ \t]*municipalHistory:[ \t]*\[[\s\S]*?\],[ \t]*$/m;
+  if (re.test(block))
+    return block.replace(re, `    municipalHistory: ${literal},`);
+  const yearRe = /^([ \t]*year:[ \t]*[^,\n]*,)[ \t]*$/m;
+  if (!yearRe.test(block))
+    throw new Error("recycling.ts: year field not found");
+  return block.replace(yearRe, `$1\n    municipalHistory: ${literal},`);
+}
+
 const check = process.argv.includes("--check");
 const source = readRecyclingSource();
 const codes = new Set(
@@ -52,6 +66,7 @@ const updated = updateBlocks(source, ({ code, text }) => {
   let block = setNumberOrNull(text, "recyclingRate", next.recyclingRate);
   block = setNumberOrNull(block, "totalTonnes", next.totalTonnes);
   block = setNumberOrNull(block, "year", next.year);
+  block = setMunicipalHistory(block, next.history);
   block = setField(block, "municipalSourceUrl", "EUROSTAT_MUN");
   const note = readNote(block);
   if (note !== null && /env_wasmun \d{4}/.test(note)) {

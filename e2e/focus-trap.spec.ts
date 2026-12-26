@@ -16,6 +16,7 @@ test("country details panel traps Tab and Shift+Tab", async ({ page }) => {
 
   const close = panel.getByRole("button", { name: "Close country details" });
   const pin = panel.getByRole("button", { name: "Pin for comparison" });
+  const history = panel.getByRole("slider", { name: "Municipal history year" });
   const municipal = panel.getByRole("link", { name: /Municipal dataset/ });
   const packaging = panel.getByRole("link", { name: /Packaging dataset/ });
 
@@ -26,6 +27,8 @@ test("country details panel traps Tab and Shift+Tab", async ({ page }) => {
   await expect(pin).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(municipal).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(history).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(packaging).toBeFocused();
 
@@ -38,6 +41,8 @@ test("country details panel traps Tab and Shift+Tab", async ({ page }) => {
   await expect(packaging).toBeFocused();
 
   // Shift+Tab moves back through the panel in reverse order.
+  await page.keyboard.press("Shift+Tab");
+  await expect(history).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(municipal).toBeFocused();
 

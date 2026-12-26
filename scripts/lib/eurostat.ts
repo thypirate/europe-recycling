@@ -90,10 +90,17 @@ export const TRADE = {
   unit: "T",
 } as const;
 
+export interface MunicipalYear {
+  year: number;
+  recyclingRate: number; // RCY / GEN * 100, one decimal
+  totalTonnes: number; // GEN, thousand tonnes
+}
+
 export interface MunicipalValues {
   year: number;
   recyclingRate: number; // RCY / GEN * 100, one decimal
   totalTonnes: number; // GEN, thousand tonnes
+  history: MunicipalYear[]; // every year with both GEN and RCY
 }
 
 // The latest year with both a generated amount and a recycled amount.
@@ -106,7 +113,7 @@ export function deriveMunicipal(
     .categories("time")
     .map(Number)
     .sort((a, b) => a - b);
-  let out: MunicipalValues | null = null;
+  const history: MunicipalYear[] = [];
   for (const year of years) {
     const base = {
       freq: "A",
@@ -118,13 +125,20 @@ export function deriveMunicipal(
     const rcy = table.cell({ ...base, wst_oper: "RCY" });
     if (gen.value === undefined || gen.value <= 0 || rcy.value === undefined)
       continue;
-    out = {
+    history.push({
       year,
       recyclingRate: Math.round((rcy.value / gen.value) * 1000) / 10,
       totalTonnes: gen.value,
-    };
+    });
   }
-  return out;
+  if (history.length === 0) return null;
+  const latest = history[history.length - 1];
+  return {
+    year: latest.year,
+    recyclingRate: latest.recyclingRate,
+    totalTonnes: latest.totalTonnes,
+    history,
+  };
 }
 
 export interface PackagingValues {

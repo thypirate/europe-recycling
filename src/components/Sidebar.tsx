@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type CountryRecycling,
   getColor,
@@ -89,6 +89,26 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
   const open = selected !== null;
+
+  const history =
+    selected?.municipalHistory && selected.municipalHistory.length > 0
+      ? selected.municipalHistory
+      : selected && selected.recyclingRate !== null && selected.totalTonnes !== null
+        ? [
+            {
+              year: selected.year,
+              recyclingRate: selected.recyclingRate,
+              totalTonnes: selected.totalTonnes,
+            },
+          ]
+        : [];
+  const [previousCode, setPreviousCode] = useState(selected?.code ?? null);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  if (previousCode !== (selected?.code ?? null)) {
+    setPreviousCode(selected?.code ?? null);
+    setHistoryIndex(history.length > 0 ? history.length - 1 : 0);
+  }
+  const historyEntry = history[historyIndex] ?? null;
 
   // Move focus to the panel when it opens and return it to the control that
   // opened it when it closes.
@@ -204,6 +224,32 @@ export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
           />
         </div>
       </div>
+
+      {history.length > 1 && (
+        <div className="sidebar-history">
+          <div className="materials-head">
+            <span className="section-label">Municipal history</span>
+            <span className="materials-meta">
+              {historyEntry?.year ?? selected.year}{" · "}
+              {formatRate(historyEntry?.recyclingRate ?? selected.recyclingRate)}
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={history.length - 1}
+            value={historyIndex}
+            onChange={(e) => setHistoryIndex(Number(e.target.value))}
+            aria-label="Municipal history year"
+            className="history-slider"
+          />
+          <div className="rate-meta">
+            {historyEntry?.totalTonnes === undefined
+              ? "Generation unavailable"
+              : historyEntry.totalTonnes.toLocaleString() + "k tonnes/year"}
+          </div>
+        </div>
+      )}
 
       <div className="sidebar-materials">
         <div className="materials-head">

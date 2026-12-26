@@ -900,3 +900,193 @@ a:hover {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Waste trade explorer */
+
+.trade {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 40px);
+  max-width: 1080px;
+  margin: 0 auto 40px;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.trade-head {
+  margin-bottom: 18px;
+}
+
+.trade-title {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.trade-lede {
+  max-width: 78ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.trade-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 12px;
+}
+
+.trade-controls .field {
+  min-width: 0;
+}
+
+.trade-input {
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background-color: rgba(10, 16, 27, 0.78);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.trade-input:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.trade-count {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(6, 10, 18, 0.5);
+}
+
+.trade-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trade-table th,
+.trade-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.trade-table th {
+  position: sticky;
+  top: 0;
+  background: rgba(8, 13, 22, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.trade-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.trade-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.trade-table .num {
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .trade-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .trade {
+    width: calc(100% - 32px);
+  }
+}
+
+/* 2D map fallback */
+
+.map2d {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 40px);
+  max-width: 980px;
+  margin: 0 auto 40px;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.map2d-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.map2d-title {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.map2d-svg {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(6, 10, 18, 0.6);
+}
+
+.map2d-note {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--faint);
+  line-height: 1.6;
+}
+
+/* Municipal history timeline */
+
+.sidebar-history {
+  margin-bottom: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.history-slider {
+  width: 100%;
+  margin: 10px 0 8px;
+  accent-color: var(--ink);
+}

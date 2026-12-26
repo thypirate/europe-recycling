@@ -78,6 +78,40 @@ function checkRecyclingStructure() {
       (c.recyclingRate !== null) === (c.municipalSourceUrl !== null),
       `${id}: municipal link must match the municipal data`,
     );
+    if (c.municipalHistory !== undefined) {
+      check(
+        Array.isArray(c.municipalHistory) && c.municipalHistory.length > 0,
+        `${id}: municipalHistory must not be empty`,
+      );
+      const years = (c.municipalHistory ?? []).map((entry) => entry.year);
+      check(
+        years.every((y, i) => i === 0 || years[i - 1] < y),
+        `${id}: municipalHistory must be sorted by year`,
+      );
+      for (const entry of c.municipalHistory ?? []) {
+        check(
+          Number.isInteger(entry.year) && entry.year >= 1990 && entry.year <= MAX_YEAR,
+          `${id}: municipalHistory year ${entry.year} is not plausible`,
+        );
+        check(
+          Number.isFinite(entry.recyclingRate) && entry.recyclingRate >= 0,
+          `${id}: municipalHistory recyclingRate ${entry.recyclingRate} is invalid`,
+        );
+        check(
+          Number.isFinite(entry.totalTonnes) && entry.totalTonnes > 0,
+          `${id}: municipalHistory totalTonnes ${entry.totalTonnes} is invalid`,
+        );
+      }
+      if (c.recyclingRate !== null) {
+        const latest = (c.municipalHistory ?? []).at(-1);
+        check(
+          latest?.year === c.year &&
+            latest?.recyclingRate === c.recyclingRate &&
+            latest?.totalTonnes === c.totalTonnes,
+          `${id}: municipalHistory does not match the current municipal data`,
+        );
+      }
+    }
     check(
       c.municipalSourceUrl === null || HTTPS.test(c.municipalSourceUrl),
       `${id}: municipal link is not https`,
@@ -285,6 +319,11 @@ async function checkSources() {
     if (c.totalTonnes !== fresh.totalTonnes)
       differences.push(
         `recycling.ts ${c.code} totalTonnes: file ${c.totalTonnes}, ${MUNICIPAL.dataset} ${fresh.totalTonnes}`,
+      );
+    const fileHistory = c.municipalHistory ?? [];
+    if (JSON.stringify(fileHistory) !== JSON.stringify(fresh.history))
+      differences.push(
+        `recycling.ts ${c.code} municipalHistory: file ${fileHistory.length} years, ${MUNICIPAL.dataset} ${fresh.history.length} years`,
       );
   }
 
