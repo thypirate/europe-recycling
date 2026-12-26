@@ -71,8 +71,9 @@ export default function App() {
       <section style={{ padding: 24 }}>
         <h1>Europe Recycling Monitor</h1>
         <p>
-          Points show municipal recycling rates. Arcs show all notified waste
-          shipments in {WasteTradeSource.year}.
+          Points show municipal recycling rates. Turn on Show waste shipments
+          on the globe to see all notified waste shipments in{" "}
+          {WasteTradeSource.year}.
         </p>
         <label>
           Country and municipal rate{" "}
@@ -123,7 +124,7 @@ export default function App() {
         <section style={{ height: "80vh", position: "relative" }}>
           <GlobeErrorBoundary>
             <Suspense fallback={<p role="status">Loading globe…</p>}>
-              <Globe onSelect={setSelected} />
+              <Globe onSelect={setSelected} selectedCode={selected?.code ?? null} />
             </Suspense>
           </GlobeErrorBoundary>
         </section>

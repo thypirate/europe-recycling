@@ -11,6 +11,7 @@ import {
   WasteTradeSource,
   type GlobeArc,
 } from "../data/wasteTrade";
+import { EUROPE_VIEW, autoRotate, visibleArcs } from "../data/globe";
 
 interface GlobePoint {
   lat: number;
@@ -26,8 +27,6 @@ const EARTH_TEXTURE =
   "https://unpkg.com/three-globe@2.45.2/example/img/earth-night.jpg";
 const EARTH_BUMP =
   "https://unpkg.com/three-globe@2.45.2/example/img/earth-topology.png";
-
-const HOME_VIEW = { lat: 50, lng: 10, altitude: 2.2 };
 
 const tooltipStyle: React.CSSProperties = {
   position: "absolute",
@@ -67,8 +66,10 @@ const controlButtonStyle: React.CSSProperties = {
 
 export default function Globe({
   onSelect,
+  selectedCode,
 }: {
   onSelect: (c: CountryRecycling | null) => void;
+  selectedCode: string | null;
 }) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -80,6 +81,7 @@ export default function Globe({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
   );
   const [rotating, setRotating] = useState(!reducedMotion);
+  const [showShipments, setShowShipments] = useState(false);
 
   const points: GlobePoint[] = useMemo(
     () =>
@@ -120,18 +122,26 @@ export default function Globe({
     const controls = globe.controls();
     controls.enableDamping = true;
     controls.autoRotateSpeed = 0.3;
-    controls.autoRotate = rotating && !hovered;
+    controls.autoRotate = autoRotate(rotating, hovered !== null);
   }, [rotating, hovered, size.width]);
+
+  // Selecting a country stops the rotation, so the dots stay still.
+  // This adjusts state during render, as React suggests for a prop change.
+  const [lastSelectedCode, setLastSelectedCode] = useState(selectedCode);
+  if (selectedCode !== lastSelectedCode) {
+    setLastSelectedCode(selectedCode);
+    if (selectedCode) setRotating(false);
+  }
 
   useEffect(() => {
     const globe = globeRef.current;
     if (!globe || viewSet.current) return;
-    globe.pointOfView(HOME_VIEW, 0);
+    globe.pointOfView(EUROPE_VIEW, 0);
     viewSet.current = true;
   }, [size.width]);
 
   const resetView = useCallback(() => {
-    globeRef.current?.pointOfView(HOME_VIEW, reducedMotion ? 0 : 800);
+    globeRef.current?.pointOfView(EUROPE_VIEW, reducedMotion ? 0 : 800);
   }, [reducedMotion]);
 
   const handlePointHover = useCallback((point: object | null) => {
@@ -171,7 +181,7 @@ export default function Globe({
           pointResolution={8}
           onPointHover={handlePointHover}
           onPointClick={handleClick}
-          arcsData={WasteTradeArcs}
+          arcsData={visibleArcs(WasteTradeArcs, showShipments)}
           arcStartLat="startLat"
           arcStartLng="startLng"
           arcEndLat="endLat"
@@ -207,6 +217,21 @@ export default function Globe({
         <button type="button" style={controlButtonStyle} onClick={resetView}>
           Reset view
         </button>
+        <label
+          style={{
+            ...controlButtonStyle,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={showShipments}
+            onChange={(e) => setShowShipments(e.target.checked)}
+          />
+          Show waste shipments
+        </label>
       </div>
 
       {hovered && (

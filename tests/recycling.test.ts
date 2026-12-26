@@ -15,6 +15,7 @@ import {
   noDataColor,
 } from "../src/data/recycling.ts";
 import { WasteTradeArcs } from "../src/data/wasteTrade.ts";
+import { EUROPE_VIEW, autoRotate, visibleArcs } from "../src/data/globe.ts";
 
 test("zero and missing data have different meanings", () => {
   assert.equal(formatRate(0), "0%");
@@ -155,6 +156,20 @@ test("difference is shown only for the same year and both rates", () => {
   const missing = compareRates(byCode.PT, byCode.LI);
   assert.equal(missing.reason, "missing-rate");
   assert.equal(missing.difference, null);
+});
+
+test("shipment arcs start hidden and the globe frames Europe", () => {
+  // Arcs are off by default and on only when the switch is set.
+  assert.deepEqual(visibleArcs(WasteTradeArcs, false), []);
+  assert.equal(visibleArcs(WasteTradeArcs, true), WasteTradeArcs);
+  // Rotation is paused while a point is hovered.
+  assert.equal(autoRotate(true, false), true);
+  assert.equal(autoRotate(true, true), false);
+  assert.equal(autoRotate(false, false), false);
+  // The initial view looks at the middle of Europe.
+  assert.ok(EUROPE_VIEW.lat > 40 && EUROPE_VIEW.lat < 60);
+  assert.ok(EUROPE_VIEW.lng > 0 && EUROPE_VIEW.lng < 30);
+  assert.ok(EUROPE_VIEW.altitude < 2);
 });
 
 test("country keys are unique and shipment totals descend", () => {
