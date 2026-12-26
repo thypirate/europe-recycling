@@ -3,6 +3,7 @@ import Sidebar from "./components/Sidebar";
 import Legend from "./components/Legend";
 import Compare from "./components/Compare";
 import TradeExplorer from "./components/TradeExplorer";
+import Map2D from "./components/Map2D";
 import GlobeErrorBoundary from "./components/GlobeErrorBoundary";
 import {
   recyclingData,
@@ -108,10 +109,10 @@ export default function App() {
               {showGlobe ? "Hide globe" : "Load 3D globe"}
             </button>
           ) : (
-            <p role="status" className="note">
-              3D globe is not available in this browser. Use the country list
-              instead; it has the same data.
-            </p>
+            <Map2D
+              onSelect={setSelected}
+              selectedCode={selected?.code ?? null}
+            />
           )}
           <label className="field">
             <span className="field-label">
