@@ -48,8 +48,10 @@ for reduced motion, and it stops rotating when you select a country. If the brow
 page says so and keeps the country list. If the globe fails to load, an error
 message replaces only the globe.
 
-Opening the country details panel moves focus into it. Escape or the close
-button closes the panel and returns focus to the control that opened it.
+Opening the country details panel moves focus into it. While it is open, Tab
+and Shift+Tab move between its controls and wrap from the last control to the
+first and back, so focus stays inside the panel. Escape or the close button
+closes the panel and returns focus to the control that opened it.
 
 ### Compare two countries
 
@@ -63,7 +65,7 @@ example `?compare=PT,ES`, so you can share the comparison.
 
 ### What about the arcs you say?
 
-The animated arcs are the 40 largest cross-border waste shipments between countries on the globe in 2024, taken from Eurostat's [`env_wasship`](https://ec.europa.eu/eurostat/databrowser/view/env_wasship/default/table?lang=en) dataset (_Transboundary shipments of notified waste by partner, hazardousness and waste management operations_). They start hidden; turn on **Show waste shipments** to see them. Each flow is the exporting country's reported tonnage, hazardous and non-hazardous combined. This covers **all notified waste**, not only municipal waste, so the arcs and the dots measure different things. Arc thickness scales with tonnage. Hover over an arc to see its tonnes, the recovery/disposal split and the source.
+The animated arcs are the 40 largest cross-border waste shipments between countries on the globe in 2024, taken from Eurostat's [`env_wasship`](https://ec.europa.eu/eurostat/databrowser/view/env_wasship/default/table?lang=en) dataset (_Transboundary shipments of notified waste by partner, hazardousness and waste management operations_). They start hidden; turn on **Show waste shipments** to see them. Each flow is the exporting country's reported tonnage, hazardous and non-hazardous combined. This covers **all notified waste**, not only municipal waste, so the arcs and the dots measure different things. Arc thickness scales with tonnage. Hover over an arc to see its tonnes, the recovery/disposal split, the not-allocated part (when Eurostat has one) and the source. For example, Belgium → Netherlands includes 11,354 t of waste treatment that Eurostat does not split into recovery or disposal; the tooltip shows it as "not allocated".
 
 Each arc is coloured by the treatment the shipment was notified for:
 
@@ -128,16 +130,18 @@ npm run dev
 npm test        # data tests; no network needed
 npm run lint
 npm run build
-npm run test:e2e   # Playwright smoke test on a phone-sized viewport
+npm run test:e2e   # Playwright tests at a phone-sized viewport
 ```
 
-`npm run test:e2e` starts the dev server (or uses a running one) and runs
-`e2e/phone-check.spec.ts`. The test opens `?compare=PT,ES` at 390 × 844,
-reads the Portugal–Spain difference without hovering, then switches the
-second country to Liechtenstein and checks that no numerical gap is shown.
-The expected numbers come from `src/data/recycling.ts`, so a data refresh
-does not break the test. Install the browser once with
-`npx playwright install chromium`.
+`npm run test:e2e` starts the dev server (or uses a running one) and runs the
+Playwright tests in `e2e/` at 390 × 844. `e2e/phone-check.spec.ts` opens
+`?compare=PT,ES`, reads the Portugal–Spain difference without hovering, then
+switches the second country to Liechtenstein and checks that no numerical
+gap is shown. `e2e/focus-trap.spec.ts` opens Portugal in the details panel,
+checks that Tab and Shift+Tab stay inside it, and that Escape closes it and
+returns focus to the country list. The expected numbers come from
+`src/data/recycling.ts`, so a data refresh does not break the tests. Install
+the browser once with `npx playwright install chromium`.
 
 The pull request checks in `.github/workflows/check.yml` run tests, lint,
 build, then install Chromium and run `npm run test:e2e`. The deploy workflow

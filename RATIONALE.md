@@ -115,7 +115,8 @@ files:
   country list or globe button), and Escape closes it. The panel has
   `role="dialog"`, an accessible name with the country, and `tabIndex={-1}`.
   If the panel was opened by clicking a globe point, there is no focusable
-  opener, so closing leaves focus on the page body.
+  opener, so closing leaves focus on the page body. The full Tab focus trap
+  was added later (section 11).
 - Focus handling uses a `wasOpen` ref so React StrictMode's double effect run
   does not overwrite the stored opener with the panel itself.
 - `Globe.tsx` measures its container with `ResizeObserver`, uses the
@@ -154,8 +155,8 @@ Focus handling was checked by hand in the browser (see section 4). A manual chec
 the country list, the Liechtenstein and Switzerland sidebars, the globe
 sizing (canvas matched its section), the pause and reset controls, and the
 WebGL-off message. The error boundary fallback for a failed chunk download
-was not triggered in the browser. Focus trapping and Escape to close the
-details panel are still open.
+was not triggered in the browser. Escape closes the details panel; the Tab
+focus trap was added later (section 11).
 
 ## 4. Compare two countries
 
@@ -299,24 +300,24 @@ The live table has a fourth operation code inside the total, `TRT_NAL`
 total `TRT` equals recovery + disposal + not allocated (3,363,044 + 14,770 +
 11,354 = 3,389,168). So the gap is not missing data and not an error: it is
 waste treatment that Eurostat does not split into recovery and disposal.
-`scripts/fetch-waste-trade.ts` asks Eurostat for `TRT`, `RCV` and `DSP` only,
-so this part is counted in the arc's total but not in its tooltip split. The
-same holds for the other larger gaps: BE → DE (139 t), DK → NO (3,379 t) and
-DK → DE (674 t). Six other arcs differ by 1 t from rounding; BE → FR shows
-1,137 t against 1,138 t live, where Eurostat's own parts add up to 1 t more
-than its total.
+At the time, `scripts/fetch-waste-trade.ts` asked Eurostat for `TRT`, `RCV`
+and `DSP` only, so this part was counted in the arc's total but not in its
+tooltip split. The same held for the other larger gaps: BE → DE (139 t),
+DK → NO (3,379 t) and DK → DE (674 t). Six other arcs differ by 1 t from
+rounding; BE → FR shows 1,137 t against 1,138 t live, where Eurostat's own
+parts add up to 1 t more than its total. Section 12 now stores and shows the
+not-allocated part.
 
 The live BE → NL total was 3,389,168 t, 12 t below the old snapshot, because
 the recovery value was revised down by 12 t (3,363,044 now). The rebuild in
 section 10 stores 3,389,168 t, 3,363,044 t recovery and 14,770 t disposal
-(`retrieved: 2026-12-26`). The 11,354 t gap is still not split in the arc
-tooltip.
+(`retrieved: 2026-12-26`). The 11,354 t gap is now stored as
+`notAllocatedTonnes` and shown in the arc tooltip (section 12).
 
 **Resolved by the rebuild (section 10).** The stored values now come from the
 tables of 15 October 2026 (`env_wasmun`), 10 November 2026 (`env_waspacr`)
 and 19 November 2026 (`env_wasship`). `validate-datasets.ts` reports 0
-differences. One follow-up is still open: fetch `TRT_NAL` in
-`fetch-waste-trade.ts` and show "not allocated" in the arc tooltip.
+differences.
 
 ## 7. Data scripts
 
@@ -463,12 +464,13 @@ There was no browser test for that path.
   `tests/*.test.ts` does not pick it up. `npm test` still needs no network
   and no browser.
 
-**Test and check.** `npm run test:e2e` passes: 1 test, about 4 seconds,
-Chromium headless. The test was run against the running dev server. The pull
-request workflow `.github/workflows/check.yml` now runs it: after the build
-it installs Chromium (`npx playwright install --with-deps chromium`) and runs
-`npm run test:e2e`. Playwright starts the dev server itself because none is
-running in the job.
+**Test and check.** `npm run test:e2e` passed at first with this one test
+(about 4 seconds, Chromium headless). After the focus trap was added
+(section 11), it runs 2 tests. The test was run against the running dev
+server. The pull request workflow `.github/workflows/check.yml` now runs it:
+after the build it installs Chromium (`npx playwright install --with-deps
+chromium`) and runs `npm run test:e2e`. Playwright starts the dev server
+itself because none is running in the job.
 
 ## 9. Starlink-inspired visual refresh
 
@@ -569,7 +571,78 @@ sentence for Luxembourg in the README changed from about 3,150 kg to about
 failed, 0 differences against the live tables. `npm test` (16 tests), lint,
 build and `npm run test:e2e` pass.
 
-## 11. Checks
+## 11. Focus trap in the details panel
+
+**Problem.** The details panel took focus when it opened and returned focus
+when it closed, but Tab could leave the panel and move to controls behind
+it. A keyboard user could tab into the page while the dialog was open.
+
+**Change.**
+
+- `src/components/Sidebar.tsx` adds a Tab handler while the panel is open. It
+  collects the visible links and buttons inside the panel. Tab on the last
+  control (or from outside the panel) moves to the first; Shift+Tab on the
+  first control (or from the panel itself or outside) moves to the last. If
+  the panel has no controls, focus stays on the panel. The panel also has
+  `aria-modal="true"`.
+- `e2e/focus-trap.spec.ts` is a Playwright test. It focuses the country list,
+  chooses Portugal, checks that focus moves to the dialog, then walks Tab
+  through close, pin, the municipal link and the packaging link. It checks
+  that Tab wraps from the last link to close, that Shift+Tab wraps back and
+  moves in reverse order, that focus stays inside the panel, that Escape
+  closes it, and that focus returns to the country list.
+- Escape handling, focus return and the other dialog behaviour are unchanged.
+
+**Why it is safe.** The handler only acts on Tab while the panel is open. It
+reads the controls from the DOM, so a country with fewer links (Liechtenstein
+has no municipal link; Switzerland has no packaging link) still works.
+
+**Check.** `npm run test:e2e` passes with 2 tests (phone check and focus
+trap). `npm test` (16 tests), lint and build pass.
+
+## 12. Not-allocated treatment in arc tooltips
+
+**Problem.** Eurostat's total waste shipment figure (`TRT`) includes a fourth
+operation, `TRT_NAL` ("Waste treatment not allocated"), that is neither
+recovery nor disposal. The arc tooltip showed only recovery and disposal, so
+the parts did not add up to the total. On Belgium → Netherlands the gap was
+11,354 t. Section 6 recorded this as an open follow-up.
+
+**Change.**
+
+- `scripts/fetch-waste-trade.ts` asks Eurostat for `TRT_NAL` as well, and each
+  arc now stores `notAllocatedTonnes`. `fetchTradeFlows` in
+  `scripts/lib/eurostat.ts` does the same, so the validator compares the
+  field with the live table.
+- `src/data/globe.ts` builds the arc tooltip in a small helper, `arcTooltip`.
+  It adds " · not allocated N t" after recovery and disposal when the value
+  is above zero. The not-allocated part stays in tonnes because it can be
+  small (139 t on BE → DE would round to 0 kt); the other parts stay in
+  kilotonnes. Zero values are left out, so most arcs look as before.
+- `wasteTrade.ts` was rebuilt: 40 arcs for 2024, `retrieved: 2026-12-26`,
+  with the same totals and order. Five arcs have a not-allocated part:
+  BE → NL 11,354 t, BE → DE 139 t, DK → NO 3,379 t, DK → DE 674 t and
+  BE → FR 1,138 t. The source note mentions `TRT_NAL`.
+- `scripts/validate-datasets.ts` checks that `notAllocatedTonnes` is a
+  non-negative number and that recovery + disposal + not allocated match the
+  total within 1 t (Eurostat rounding), and compares the field with the live
+  table.
+
+**Why it is safe.** Totals, flow types (recovery or disposal at 75% or more
+of the total), colours and arc order do not change. The sum check passes for
+all 40 arcs: 33 match exactly and 7 differ by 1 t from Eurostat rounding.
+
+**Tests.** `tests/recycling.test.ts` checks that every arc has a valid
+`notAllocatedTonnes`, that the three parts add up to the total within 1 t,
+that BE → NL stores 11,354 t, and that the tooltip text shows
+"not allocated 11,354 t" for BE → NL and omits the phrase when the value is
+zero (LU → FR).
+
+**Check.** `npx tsx scripts/validate-datasets.ts` passes: 1114 structure
+checks, 0 failed, 0 differences against the live tables. `npm test`
+(18 tests), lint, build and `npm run test:e2e` (2 tests) pass.
+
+## 13. Checks
 
 ```bash
 npm test
@@ -579,15 +652,14 @@ npm run test:e2e
 npx tsx scripts/validate-datasets.ts
 ```
 
-Result: 16 tests pass, lint passes, the build passes (it also typechecks
-`scripts/`, `tests/`, `e2e/` and the Playwright config), the Playwright
-smoke test passes (1 test), and the dataset check passes (1074 structure
-checks, 0 differences against the live Eurostat tables). The build reports a
-small entry file (about 68 kB gzipped), a 3.7 kB gzipped style sheet, four
-small Barlow font files, and a separate globe chunk (about 517 kB gzipped).
-Vite still warns that the globe chunk is larger than 500 kB. These are build
+Result: 18 tests pass, lint passes, the build passes (it also typechecks
+`scripts/`, `tests/`, `e2e/` and the Playwright config), the Playwright tests
+pass (2 tests), and the dataset check passes (1114 structure checks, 0
+differences against the live Eurostat tables). The build reports a small
+entry file (about 68 kB gzipped), a 3.7 kB gzipped style sheet, four small
+Barlow font files, and a separate globe chunk (about 517 kB gzipped). Vite
+still warns that the globe chunk is larger than 500 kB. These are build
 sizes; browser time was not measured.
 
 Not done from the review: the historical timeline, waste trade explorer,
-2D map, and moving the `node:test` tests to Vitest. A full focus trap (Tab
-stays inside the open details panel) is not implemented.
+2D map, and moving the `node:test` tests to Vitest.
