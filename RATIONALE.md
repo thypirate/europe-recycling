@@ -140,13 +140,16 @@ files:
 - Every view still reads the same functions from `src/data/recycling.ts`.
 - The WebGL check and the error boundary only wrap the optional 3D parts.
 
-**Test.** `tests/recycling.test.ts` now also checks that the four flagged
-countries have `null` packaging values and no other country does, that
-material years are never after the municipal year, that equal rates share a
-rank, that bar widths stay at or below 100% while the printed value is
-unchanged, that tied ranks are marked (Netherlands/Luxembourg,
-Portugal/Malta) and single ranks are not, and that each dataset link matches
-the values and year it backs (including the BAFU link for Switzerland).
+**Test.** `tests/recycling.test.ts` now also checks that a missing packaging
+source gives `null` values and no other country does, that material years
+are set only with material data and are never after the municipal year, that
+equal rates share a rank and a shared rank is marked as tied, that bar widths
+stay at or below 100% while the printed value is unchanged, and that each
+dataset link matches the values and year it backs (including the BAFU link
+for Switzerland). After the 26 December 2026 data refresh (section 10), only
+Switzerland has `null` packaging values, no two countries share a rate, and
+the rank tests use a copy of the top country for the equal-rate case and the
+number of countries per rate for the tie rule.
 Focus handling was checked by hand in the browser (see section 4). A manual check in Chromium (Local browser, dev server) covered
 the country list, the Liechtenstein and Switzerland sidebars, the globe
 sizing (canvas matched its section), the pause and reset controls, and the
@@ -192,32 +195,399 @@ shareable link.
 
 **Test.** `tests/recycling.test.ts` checks the URL parser (valid, lower
 case, missing second code, repeated code, unknown code, three codes), the
-stored format, the 16.8 point Portugal–Spain difference, one-decimal
-rounding (65.1 − 42.5 = 22.6, not a floating-point tail), the different-year
-case, and the missing-rate case. A manual check in the dev server confirmed
-the `?compare=PT,ES` link (16.8 points, Spain higher), the different-year
-message (Portugal 2024 vs Italy 2023), pinning Italy in the sidebar and
-choosing Austria (1.3 points, Italy higher), the URL update on both changes,
-and that Clear comparison removes the parameter.
+stored format, the current 9.6 point Portugal–Spain difference (42.5 − 32.9,
+both 2024), one-decimal rounding (a synthetic 65.1 against 42.5 gives 22.6,
+not a floating-point tail), a different-year pair found in the data, and the
+missing-rate case. A manual check in the dev server confirmed the
+`?compare=PT,ES` link, the different-year message, pinning a country in the
+sidebar and choosing a second one, the URL update on both changes, and that
+Clear comparison removes the parameter.
 
 A second browser check covered the details panel: choosing Netherlands moved
-focus to the dialog (text "Ranked #6 of 30 countries (tied)"), Escape closed
-it and returned focus to the country list, and the close button did the same.
+focus to the dialog (text "Ranked #4 of 30 countries"), Escape closed it and
+returned focus to the country list, and the close button did the same.
 
-## 5. Checks
+## 5. Show waste shipments and frame Europe
+
+**Problem.** The globe always showed the waste shipment arcs together with
+the country dots, and the initial view was far away. The arcs cover all
+notified waste, while the dots show municipal recycling, so a visitor could
+read them as one measure. Rotation also kept the dots moving while the
+visitor tried to pick a country.
+
+**Change.**
+
+- `src/data/globe.ts` holds `EUROPE_VIEW` (`lat 50, lng 15, altitude 1.3`),
+  `autoRotate(rotating, hovering)` and `visibleArcs(arcs, showShipments)`.
+- `Globe.tsx` uses the closer Europe view for the first view and for **Reset
+  view**.
+- `Globe.tsx` has a **Show waste shipments** checkbox. It starts off, so the
+  arcs start hidden; when it is on, all 40 arcs are passed to the globe.
+- `Globe.tsx` takes a `selectedCode` prop from `App.tsx`. When a country is
+  selected (from the globe or from the list), rotation stops and the button
+  reads **Play rotation**. The user can start rotation again with the button.
+- `App.tsx` text now says that the arcs are behind the **Show waste
+  shipments** switch.
+
+**Why it is safe.**
+
+- The arcs and the dots use the same data and helpers as before; only the
+  default visibility changes.
+- The rotation effect is unchanged for hover; selection only sets the
+  existing `rotating` state to false.
+- `EUROPE_VIEW` changes only the camera position.
+
+**Test.** `tests/recycling.test.ts` checks that `visibleArcs` returns no
+arcs when the switch is off and all arcs when it is on, that `autoRotate` is
+false while hovering and when rotation is off, and that the view centre is
+inside Europe at a closer altitude. A browser check in the dev server showed
+Europe in the first view, no arcs with the switch off, the arcs after
+ticking **Show waste shipments**, the button changing to **Play rotation**
+after choosing Portugal from the list, and rotation restarting on **Play
+rotation**.
+
+## 6. Data anomaly checks
+
+Checked on 26 December 2026 against the live Eurostat API (JSON-stat) for
+`env_waspacr` (table updated 10 November 2026) and `env_wasship` (table
+updated 19 November 2026). No data file or code changed; this section records
+what the checks found.
+
+**Iceland paper 120.3% (env_waspacr, 2023).** The app stores `paperRate: 120.3`
+for Iceland with `materialYear: 2023`. The live table has no 120.3 value for
+Iceland paper in any year 2010–2024. For 2023 it gives 100.0 for paper and
+cardboard packaging (`W150101`, unit `RT_TGT2025`), with flags `b d` (break in
+time series, definition differs). Iceland plastic is also lower in the live
+table (38.9 against 39.1 in the app); Iceland glass (59.5) matches. So 120.3%
+cannot be confirmed from the current table. The rate can still be over 100%
+in general (see Slovenia), and the bar cap handles that; but before the app
+states 120.3%, the figure needs a new download from the current table. A
+wider check of all 66 material rates in the app for 2022–2024 against
+`RT_TGT2025` found 6 more differences:
+
+| Country | Value | App | Live (10 Nov 2026) |
+| --- | --- | ---: | ---: |
+| Denmark | plastic 2023 | 27.8 | 22.7 |
+| Cyprus | glass 2023 | 39.4 | 32.6 (flag `e`, estimated) |
+| Luxembourg | plastic 2023 | 38.8 | 42.9 |
+| Luxembourg | paper 2023 | 77.9 | 79.4 |
+| Luxembourg | glass 2023 | 92.1 | 90.4 |
+| Iceland | plastic 2023 | 39.1 | 38.9 (flag `b d`) |
+
+So the difference is not only in the Iceland cell. The stored data matched an
+earlier Eurostat release than the table of 10 November 2026. These numbers
+were not changed by hand; the rebuild in section 10 took the current table
+values (Iceland paper is now 100.0% for 2024).
+
+**Slovenia glass 112.0% (env_waspacr, 2023).** Confirmed: the live table gives
+112.0 for Slovenia glass packaging (`W150107`, unit `RT_TGT2025`, 2023) with
+no flag. A rate above 100% can happen because the rate divides the weight of
+packaging waste recycled by the weight of packaging waste generated, and the
+two sides can cover different flows. Waste sent for recycling can come from
+packaging placed on the market or counted as generated in another country,
+even in another year. Eurostat does not cap the rate at 100%. The Slovenian
+glass series has been near or above 100% for years (2016: 100.2, 2018: 104.0,
+2023: 112.0, 2024: 96.9), so 112 is not a single bad cell. The app caps the
+drawn bar at 100% and prints the value beside it. The rebuild (section 10)
+stores the 2024 value, 96.9%.
+
+**Belgium → Netherlands gap, 11,354 t (env_wasship, 2024).** The app stores
+BE → NL as 3,389,180 t total, 3,363,056 t recovery and 14,770 t disposal.
+Those parts leave 11,354 t unaccounted (3,389,180 − 3,363,056 − 14,770).
+The live table has a fourth operation code inside the total, `TRT_NAL`
+("Waste treatment not allocated"): exactly 11,354 t for BE → NL in 2024. The
+total `TRT` equals recovery + disposal + not allocated (3,363,044 + 14,770 +
+11,354 = 3,389,168). So the gap is not missing data and not an error: it is
+waste treatment that Eurostat does not split into recovery and disposal.
+`scripts/fetch-waste-trade.ts` asks Eurostat for `TRT`, `RCV` and `DSP` only,
+so this part is counted in the arc's total but not in its tooltip split. The
+same holds for the other larger gaps: BE → DE (139 t), DK → NO (3,379 t) and
+DK → DE (674 t). Six other arcs differ by 1 t from rounding; BE → FR shows
+1,137 t against 1,138 t live, where Eurostat's own parts add up to 1 t more
+than its total.
+
+The live BE → NL total was 3,389,168 t, 12 t below the old snapshot, because
+the recovery value was revised down by 12 t (3,363,044 now). The rebuild in
+section 10 stores 3,389,168 t, 3,363,044 t recovery and 14,770 t disposal
+(`retrieved: 2026-12-26`). The 11,354 t gap is still not split in the arc
+tooltip.
+
+**Resolved by the rebuild (section 10).** The stored values now come from the
+tables of 15 October 2026 (`env_wasmun`), 10 November 2026 (`env_waspacr`)
+and 19 November 2026 (`env_wasship`). `validate-datasets.ts` reports 0
+differences. One follow-up is still open: fetch `TRT_NAL` in
+`fetch-waste-trade.ts` and show "not allocated" in the arc tooltip.
+
+## 7. Data scripts
+
+**Problem.** The country values in `src/data/recycling.ts` were a hand-made
+snapshot with no way to rebuild or check them; only `wasteTrade.ts` had a
+script. The checks in section 6 showed stale packaging values, and a wider
+check showed that most municipal values and three waste shipment flows also
+differ from the live Eurostat tables.
+
+**Change.**
+
+- `scripts/lib/eurostat.ts` is a small JSON-stat reader shared by the scripts
+  (`Table.cell`, `deriveMunicipal`, `derivePackaging`, `fetchMunicipal`,
+  `fetchPackaging`, `fetchTradeFlows`). Municipal values use the latest year
+  with `GEN > 0` and `RCY`: `totalTonnes = GEN` (thousand tonnes), and
+  `recyclingRate = RCY / GEN * 100`, rounded to one decimal. Packaging values
+  use the latest year with any of paper (`W150101`), plastic (`W150102`) or
+  glass (`W150107`) in unit `RT_TGT2025`; a missing material is `null`.
+- `scripts/lib/recyclingFile.ts` finds country rows by their braces, not by
+  field order, and reads and updates fields by name. A row without a
+  two-letter `code` stops the script with an error. Helper code, comments and
+  layout do not change. Notes on one line and notes on the next line are both
+  handled.
+- `scripts/fetch-recycling.ts` rebuilds the municipal fields for rows linked
+  to Eurostat `env_wasmun`. Switzerland (BAFU PDF) and Liechtenstein (no
+  municipal data) are left alone. It updates the `env_wasmun` year in the
+  source note. If a linked country has no data in `env_wasmun`, the script
+  stops with an error instead of clearing the row. `--check` lists the
+  differences and exits with code 1 without writing the file.
+- `scripts/fetch-packaging.ts` rebuilds the packaging fields for all rows
+  from Eurostat `env_waspacr`. When a country gains or loses packaging data,
+  its link and standard note change with it. A note with the `env_waspacr`
+  year gets the new year. `--check` works as above.
+- `scripts/validate-datasets.ts` runs structure checks: codes, coordinates in
+  Europe, plausible years, non-finite and negative numbers, missing data
+  paired with missing links, `materialYear` never after the municipal year,
+  ranked list order, arcs sorted by tonnes with valid labels, colours, flow
+  type and coordinates, recovery + disposal not above the total, and the
+  source metadata. Without `--offline` it compares the checked-in values with
+  `env_wasmun`, `env_waspacr` and `env_wasship` and lists every difference.
+- `scripts/fetch-waste-trade.ts` is unchanged; it already rebuilds
+  `wasteTrade.ts`.
+- `tests/scripts.test.ts` adds offline tests for the JSON-stat reader, both
+  derivations (latest complete year, rounding, a real zero, missing
+  materials) and the file helpers (both note layouts).
+
+**Review pass.** A fresh review simplified and hardened the new files:
+
+- `recyclingFile.ts`: the row pattern no longer depends on `country` and
+  `code` sitting in a fixed order. A missing code is an error, not a silent
+  skip.
+- `fetch-recycling.ts`: removed the silent "clear the row" branch. A linked
+  country with no data now fails the run with a message. The note year pattern
+  is `env_wasmun YYYY` only (no `None` case, which never applied to a linked
+  row). Codes are kept in a `Set`.
+- `fetch-packaging.ts`: dropped the `BAFU` check in the "lost data" note
+  branch. Switzerland's note has no `env_waspacr` token, so the existing
+  token check already leaves it alone.
+- `validate-datasets.ts`: removed a needless `Math.min` helper, added comments
+  for the UK trade partner, the 0.75 flow rule and the rows skipped in the
+  municipal source check.
+- `tsconfig.node.json` now also typechecks `scripts/`, `tests/`, `e2e/` and
+  `playwright.config.ts`, so `npm run build` catches type errors in the new
+  code. `npx tsc -b` passes.
+- `playwright.config.ts`: one `BASE_URL` constant for the test and the dev
+  server; removed `trace: "on-first-retry"` because there are no retries.
+- `e2e/phone-check.spec.ts`: the expected rates and difference sentence now
+  come from `countryByCode`, `compareRates` and `formatRate` in
+  `src/data/recycling.ts`, not hard-coded numbers, so a data refresh does not
+  break the test. Removed the redundant `is higher` check (the two remaining
+  negative checks already cover the sentence).
+- `tests/scripts.test.ts`: the row-helper test now also lists rows whose
+  fields are in a different order.
+- README and RATIONALE wording updated to match (build size, test numbers,
+  error behaviour).
+
+**Why it is safe.**
+
+- The scripts change only named fields in the country rows, and `--check`
+  never writes. The order matters: run `fetch-recycling.ts` first, because
+  `fetch-packaging.ts` reads the municipal year when it fills a standard
+  note.
+- The checked-in data was not refreshed in this change. The structure check
+  passed on it (1053 checks), and the live check showed what a rebuild would
+  change. The refresh was done later as a separate step (section 10).
+
+**Test and check.** Before the data refresh (section 10):
+
+- `npx tsx scripts/fetch-recycling.ts --check`: 28 countries differed
+  (48 field changes).
+- `npx tsx scripts/fetch-packaging.ts --check`: 29 countries differed
+  (114 field changes).
+- `npx tsx scripts/validate-datasets.ts --offline`: 1053 structure checks
+  passed, 0 failed.
+- `npx tsx scripts/validate-datasets.ts` against the live Eurostat tables
+  (26 December 2026): 169 differences. 48 municipal field differences in 28
+  countries; 114 packaging field differences in 29 countries; 7 values in
+  3 waste shipment flows (BE → NL total 3,389,180 in the file against
+  3,389,168 live; FR → BE 900,006 against 771,619; LU → DE 390,713 against
+  402,139). The tables reported `env_wasmun` updated 15 October 2026 and
+  `env_waspacr` updated 10 November 2026.
+- Write mode was tested on a backup copy of `recycling.ts`: both scripts
+  updated the file (28 and 29 countries), the notes for Belgium, Czechia and
+  Bulgaria changed from "Packaging rates: no data reported." to the standard
+  note, and the offline structure check passed on the result (1074 checks).
+  The original file was then restored at that time.
+
+After the refresh (section 10), both fetch scripts report "already matches"
+and `validate-datasets.ts` passes with 1074 structure checks and 0
+differences.
+
+## 8. Playwright phone smoke test
+
+**Problem.** The comparison link and the Liechtenstein case were checked by
+hand in a desktop browser. The guide asks to "check it on a phone": open the
+shared link, read the difference without hovering, then switch to
+Liechtenstein and confirm that the missing rate never gives a numerical gap.
+There was no browser test for that path.
+
+**Change.**
+
+- Added `@playwright/test` as a dev dependency and `npm run test:e2e`.
+- `playwright.config.ts` sets a phone-sized viewport (390 × 844, 2× pixel
+  density, touch and mobile flags, Chromium). It starts `npm run dev` on
+  `127.0.0.1:5173` with the `/europe-recycling/` base path, or reuses a server
+  that is already running there. The test URL and the server URL share one
+  constant.
+- `e2e/phone-check.spec.ts` opens `?compare=PT,ES`. It computes the expected
+  Portugal rate, Spain rate and difference sentence from `src/data/recycling.ts`
+  (`countryByCode`, `compareRates`, `formatRate`), so the test follows a data
+  refresh without edits. It checks that both rate values and "Difference: X
+  percentage points (Y is higher)." are visible as page text, without any
+  pointer action. It then chooses Liechtenstein as the second country and
+  checks for "Difference not shown: Liechtenstein has no municipal recycling
+  rate." and "No data", and that no "Difference:" line and no "percentage
+  points" text appears.
+- `test-results` and `playwright-report` are in `.gitignore`.
+
+**Why it is safe.**
+
+- The test only reads the page and uses the normal form control; it does not
+  load the 3D globe, so it is fast and does not need WebGL.
+- The test lives in `e2e/`, so the existing `npm test` glob for
+  `tests/*.test.ts` does not pick it up. `npm test` still needs no network
+  and no browser.
+
+**Test and check.** `npm run test:e2e` passes: 1 test, about 4 seconds,
+Chromium headless. The test was run against the running dev server. The pull
+request workflow `.github/workflows/check.yml` now runs it: after the build
+it installs Chromium (`npx playwright install --with-deps chromium`) and runs
+`npm run test:e2e`. Playwright starts the dev server itself because none is
+running in the job.
+
+## 9. Starlink-inspired visual refresh
+
+**Problem.** The page had two looks: a dark navy page with raw controls, and
+a white details panel in the old purple palette. The legend was unstyled, the
+globe sat in a box below the text, and the page did not feel like a space or
+satellite product.
+
+**Change.**
+
+- Local font: `@fontsource/barlow` (DIN-style sans, Latin subset) loaded in
+  `main.tsx`, so no font request goes to a third-party server. Weights 400,
+  500, 600 and 700.
+- `src/index.css` now holds the design system: space black `#04070d`, light ink
+  `#f4f7fb`, hairline borders, translucent glass panels, one icy accent
+  `#8ab4ff`, pill buttons and a few shared classes. The data colours for the
+  recycling tiers did not change.
+- `src/App.tsx`: sticky glass top bar with an orbit brand mark, a centred
+  hero ("See how Europe recycles."), one clear primary action (**Load 3D globe**),
+  a styled country field, the legend as a glass strip, and a full-bleed
+  globe stage with hairline edges. A soft Earth-horizon glow appears on the
+  landing view when the globe is hidden (desktop only).
+- `src/components/Compare.tsx`: the comparison is a centred dark glass card
+  with the difference, two bars, the second-country field and a ghost button.
+  All text and labels stay the same, so the Playwright test still reads them.
+- `src/components/Sidebar.tsx`: the details panel is now a dark glass sheet
+  with the tier colour on a large rate figure, thin dividers, cool-blue
+  material bars, a circular close button and a pinned/unpinned pill button.
+  Focus, Escape and dialog behaviour are unchanged.
+- `src/components/Globe.tsx`: the controls are a glass pill cluster top-right;
+  **Show waste shipments** is a real switch; the tooltip is a dark glass chip.
+  Labels, button text and behaviour are unchanged.
+- `src/components/Legend.tsx` and `GlobeErrorBoundary.tsx` use the shared
+  classes.
+- Respect for `prefers-reduced-motion` (transitions off) and visible
+  `:focus-visible` outlines are kept. Body text, muted text and labels use
+  colours with readable contrast on the dark background.
+
+**Why it is safe.** The state, data, URL handling, focus handling, lazy globe
+load and WebGL fallback are unchanged. Only markup wrappers, class names and
+styles moved. Existing strings that tests and users rely on stay verbatim.
+
+**Check.** Screenshots in headless Chromium at 1440 × 900 and at a phone
+viewport (390 × 844, 2× density) were reviewed for the landing view, the
+shared `?compare=PT,ES` view, the Liechtenstein case, the loaded globe and
+the country panel. The phone comparison card is fully visible without
+scrolling. The Playwright smoke test still passes.
+
+## 10. Data refresh from Eurostat (26 December 2026)
+
+**Change.** Ran the scripts in order against the live Eurostat API:
+
+- `npx tsx scripts/fetch-recycling.ts`: updated 28 countries from
+  `env_wasmun` (table updated 15 October 2026).
+- `npx tsx scripts/fetch-packaging.ts`: updated 29 countries from
+  `env_waspacr` (table updated 10 November 2026).
+- `npx tsx scripts/fetch-waste-trade.ts`: wrote 40 of 324 flows for 2024
+  (smallest kept 160,773 t), `retrieved: 2026-12-26` (table updated
+  19 November 2026).
+
+What the files contain now:
+
+- Municipal year is 2024 for 28 countries and 2023 for Romania (Eurostat),
+  Switzerland (BAFU) and Liechtenstein (no municipal rate). Only Liechtenstein
+  has no municipal rate, so 30 countries are ranked.
+- Packaging year is 2024 for 28 countries, 2022 for Bulgaria and Hungary,
+  2023 for Romania, and none for Switzerland. Belgium, Czechia and Bulgaria
+  gained standard 2024 packaging values and notes.
+- Top rates: Germany 69.0%, Slovenia 62.4%, Austria 60.7%, Netherlands 58.0%,
+  Belgium 56.6%. Portugal is 32.9% (was 25.7%), Spain stays at 42.5% and
+  Italy is 52.3% for 2024 (was 64.1% for 2023). No two countries share a rate
+  in this data, and no stored rate is above 100% (Iceland paper is 100.0%,
+  Slovenia glass 96.9%).
+- Waste shipments: BE → NL is 3,389,168 t (3,363,044 recovery, 14,770
+  disposal), FR → BE is 771,619 t and LU → DE is 402,139 t. The other 37 arcs
+  are unchanged in value and order.
+
+**Tests.** `tests/recycling.test.ts` now checks the new values: only
+Switzerland has `null` packaging values, material years ES 2024 / BG 2022 /
+LI 2024 / CH null, the 9.6 point Portugal–Spain difference (42.5 − 32.9),
+rounding with a synthetic 65.1, and a different-year pair found in the data.
+The material-year loop skips Liechtenstein (its 2024 packaging year is not
+compared with the 2023 municipal year field, because it has no municipal
+rate; the validator skips the same case). Equal-rank tests use a copy of the
+top country, and the tied test checks the rule against the number of
+countries per rate, because there is no real tie now. The Playwright test
+needed no change: it reads the expected values from the data module.
+
+**Docs.** README and RATIONALE now show the rebuild date, the remaining
+missing packaging source (Switzerland), the packaging-year examples
+(Bulgaria and Hungary, 2022) and the new validation result. The per-capita
+sentence for Luxembourg in the README changed from about 3,150 kg to about
+3,170 kg because LU → DE grew.
+
+**Check.** `npx tsx scripts/fetch-recycling.ts --check` and
+`npx tsx scripts/fetch-packaging.ts --check` both report "already matches".
+`npx tsx scripts/validate-datasets.ts` passes: 1074 structure checks, 0
+failed, 0 differences against the live tables. `npm test` (16 tests), lint,
+build and `npm run test:e2e` pass.
+
+## 11. Checks
 
 ```bash
 npm test
 npm run lint
 npm run build
+npm run test:e2e
+npx tsx scripts/validate-datasets.ts
 ```
 
-Result: 11 tests pass, lint passes, the build passes. The build reports a
-small entry file (about 68 kB gzipped) and a separate globe chunk (about
-517 kB gzipped). Vite still warns that the globe chunk is larger than
-500 kB. These are build sizes; browser time was not measured.
+Result: 16 tests pass, lint passes, the build passes (it also typechecks
+`scripts/`, `tests/`, `e2e/` and the Playwright config), the Playwright
+smoke test passes (1 test), and the dataset check passes (1074 structure
+checks, 0 differences against the live Eurostat tables). The build reports a
+small entry file (about 68 kB gzipped), a 3.7 kB gzipped style sheet, four
+small Barlow font files, and a separate globe chunk (about 517 kB gzipped).
+Vite still warns that the globe chunk is larger than 500 kB. These are build
+sizes; browser time was not measured.
 
 Not done from the review: the historical timeline, waste trade explorer,
-2D map, Vitest/Playwright, and an explanation for the
-Belgium–Netherlands shipment difference. A full focus trap (Tab stays inside
-the open details panel) is not implemented.
+2D map, and moving the `node:test` tests to Vitest. A full focus trap (Tab
+stays inside the open details panel) is not implemented.
