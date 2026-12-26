@@ -1,12 +1,23 @@
+import { useEffect, useRef, useState } from "react";
 import {
   type CountryRecycling,
   getColor,
-  recyclingData,
+  formatRate,
+  ranked,
+  rankOf,
+  isTied,
+  barWidth,
+  breakYears,
+  flagText,
+  rankingYear,
 } from "../data/recycling";
+import HistoryChart from "./HistoryChart";
 
 interface Props {
   selected: CountryRecycling | null;
   onClose: () => void;
+  pinned: boolean;
+  onPin: (country: CountryRecycling) => void;
 }
 
 function Bar({
@@ -15,235 +26,297 @@ function Bar({
   color,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   color: string;
 }) {
   return (
-    <div style={{ marginBottom: 10 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 4,
-          fontSize: 12,
-          color: "#1D1128",
-        }}
-      >
+    <div className="bar">
+      <div className="bar-head">
         <span>{label}</span>
-        <span style={{ color: "#1D1128" }}>{value}%</span>
+        <span className="bar-value">{formatRate(value)}</span>
       </div>
-      <div
-        style={{
-          background: "rgba(94,43,255,0.12)",
-          borderRadius: 4,
-          height: 6,
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            width: `${value}%`,
-            height: "100%",
-            background: color,
-            borderRadius: 4,
-            transition: "width 0.6s ease",
-          }}
-        />
-      </div>
+      {value !== null && (
+        <div className="bar-track">
+          <div
+            className="bar-fill"
+            style={{
+              width: `${barWidth(value)}%`,
+              background: color,
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-function Rank({ country }: { country: CountryRecycling }) {
-  const sorted = [...recyclingData].sort(
-    (a, b) => b.recyclingRate - a.recyclingRate,
-  );
-  const rank = sorted.findIndex((c) => c.code === country.code) + 1;
+function DatasetLink({
+  href,
+  label,
+}: {
+  href: string | null;
+  label: string;
+}) {
+  if (!href) return null;
   return (
-    <span style={{ color: "#1D1128", fontSize: 13 }}>
-      Ranked <strong style={{ color: "#1D1128" }}>#{rank}</strong> of{" "}
-      {sorted.length} countries
+    <a href={href} target="_blank" rel="noreferrer" className="dataset-link">
+      {label} ↗
+    </a>
+  );
+}
+
+function Rank({ country }: { country: CountryRecycling }) {
+  const rank = rankOf(country);
+  if (rank === null) {
+    return (
+      <span className="sidebar-rank">
+        {country.recyclingRate === null
+          ? "Unranked"
+          : `Not ranked: ${country.year} data, the ranking uses ${rankingYear}`}
+      </span>
+    );
+  }
+  return (
+    <span className="sidebar-rank">
+      Ranked <strong>#{rank}</strong> of {ranked.length} countries with{" "}
+      {rankingYear} data
+      {isTied(country) ? " (tied)" : ""}
     </span>
   );
 }
 
-export default function Sidebar({ selected, onClose }: Props) {
-  if (!selected) return null;
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-  const color = getColor(selected.recyclingRate);
+function focusableIn(panel: HTMLElement | null): HTMLElement[] {
+  if (!panel) return [];
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => el.getClientRects().length > 0,
+  );
+}
+
+export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  const open = selected !== null;
+
+  const history =
+    selected?.municipalHistory && selected.municipalHistory.length > 0
+      ? selected.municipalHistory
+      : selected && selected.recyclingRate !== null && selected.totalTonnes !== null
+        ? [
+            {
+              year: selected.year,
+              recyclingRate: selected.recyclingRate,
+              totalTonnes: selected.totalTonnes,
+            },
+          ]
+        : [];
+  const [previousCode, setPreviousCode] = useState(selected?.code ?? null);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  if (previousCode !== (selected?.code ?? null)) {
+    setPreviousCode(selected?.code ?? null);
+    setHistoryIndex(history.length > 0 ? history.length - 1 : 0);
+  }
+  const historyEntry = history[historyIndex] ?? null;
+  const breaks = breakYears(history);
+  const latestFlags = flagText(history.at(-1)?.flags);
+  const entryFlags = flagText(historyEntry?.flags);
+
+  // Move focus to the panel when it opens and return it to the control that
+  // opened it when it closes.
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      panelRef.current?.focus();
+    } else if (!open && wasOpen.current && openerRef.current) {
+      if (openerRef.current.isConnected) openerRef.current.focus();
+      openerRef.current = null;
+    }
+    wasOpen.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const items = focusableIn(panel);
+      if (items.length === 0) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = active instanceof Node && panel.contains(active);
+      if (e.shiftKey) {
+        // Wrap from the first control (or from outside) to the last.
+        if (!inside || active === first || active === panel) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        // Wrap from the last control (or from outside) to the first.
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!selected) return null;
 
   return (
     <div
-      style={{
-        position: "fixed",
-        top: 0,
-        right: 0,
-        width: 320,
-        height: "100vh",
-        background: "#fff",
-        backdropFilter: "blur(16px)",
-        borderLeft: "1px solid rgba(94,43,255,0.25)",
-        padding: "28px 24px",
-        color: "#1D1128",
-        zIndex: 100,
-        display: "flex",
-        flexDirection: "column",
-        gap: 0,
-        overflowY: "auto",
-      }}
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Country details: ${selected.country}`}
+      className="sidebar"
     >
       <button
+        type="button"
         onClick={onClose}
-        style={{
-          position: "absolute",
-          top: 16,
-          right: 16,
-          background: "none",
-          border: "none",
-          color: "#1D1128",
-          cursor: "pointer",
-          fontSize: 20,
-          lineHeight: 1,
-          padding: 4,
-        }}
+        aria-label="Close country details"
+        className="sidebar-close"
       >
         ✕
       </button>
 
-      <div style={{ marginBottom: 20 }}>
-        <div
-          style={{
-            fontSize: 11,
-            color: "#1D1128",
-            textTransform: "uppercase",
-            letterSpacing: 2,
-            marginBottom: 6,
-          }}
-        >
-          Country Detail
-        </div>
-        <h2 style={{ margin: 0, fontSize: 22, color: "#1D1128" }}>
-          {selected.country}
-        </h2>
-        <div style={{ marginTop: 4 }}>
-          <Rank country={selected} />
+      <div className="sidebar-head">
+        <div className="sidebar-kicker">Country Detail</div>
+        <h2 className="sidebar-title">{selected.country}</h2>
+        <Rank country={selected} />
+        <div>
+          <button
+            type="button"
+            onClick={() => onPin(selected)}
+            aria-pressed={pinned}
+            className={`btn btn-small btn-pin ${
+              pinned ? "btn-primary" : "btn-ghost"
+            }`}
+          >
+            {pinned ? "Unpin country" : "Pin for comparison"}
+          </button>
         </div>
       </div>
 
-      <div
-        style={{
-          background: "rgba(94,43,255,0.06)",
-          border: `1px solid ${color}`,
-          borderRadius: 12,
-          padding: "18px 20px",
-          marginBottom: 20,
-          textAlign: "center",
-        }}
-      >
+      <div className="sidebar-rate">
+        <div className="rate-label">Overall Recycling Rate</div>
         <div
-          style={{
-            fontSize: 11,
-            color: "#1D1128",
-            textTransform: "uppercase",
-            letterSpacing: 2,
-          }}
+          className="rate-value"
+          style={{ color: getColor(selected.recyclingRate) }}
         >
-          Overall Recycling Rate
+          {formatRate(selected.recyclingRate)}
         </div>
-        <div
-          style={{
-            fontSize: 52,
-            fontWeight: 700,
-            color: "#514F59",
-            lineHeight: 1.1,
-            margin: "8px 0 2px",
-          }}
-        >
-          {selected.recyclingRate}%
+        <div className="rate-meta">
+          {selected.totalTonnes === null
+            ? "Generation unavailable"
+            : selected.totalTonnes.toLocaleString() + "k tonnes/year"}
         </div>
-        <div style={{ fontSize: 13, color: "#1D1128" }}>
-          {selected.totalTonnes.toLocaleString()}k tonnes/year
+        <div className="rate-year">
+          <span>
+            Municipal data year: <strong>{selected.year}</strong>
+          </span>
+          <DatasetLink
+            href={selected.municipalSourceUrl}
+            label="Municipal dataset"
+          />
         </div>
+        {latestFlags && (
+          <p className="data-flag">
+            Eurostat flag for {selected.year}: {latestFlags}.
+          </p>
+        )}
       </div>
 
-      <div style={{ marginBottom: 20 }}>
-        <div
-          style={{
-            fontSize: 11,
-            color: "#1D1128",
-            textTransform: "uppercase",
-            letterSpacing: 2,
-            marginBottom: 12,
-          }}
-        >
-          By Material
+      {history.length > 1 && (
+        <div className="sidebar-history">
+          <div className="materials-head">
+            <span className="section-label">Municipal history</span>
+            <span className="materials-meta">
+              {historyEntry?.year ?? selected.year}{" · "}
+              {formatRate(historyEntry?.recyclingRate ?? selected.recyclingRate)}
+            </span>
+          </div>
+          <HistoryChart
+            history={history}
+            index={historyIndex}
+            onIndex={setHistoryIndex}
+          />
+          <input
+            type="range"
+            min={0}
+            max={history.length - 1}
+            value={historyIndex}
+            onChange={(e) => setHistoryIndex(Number(e.target.value))}
+            aria-label="Municipal history year"
+            aria-valuetext={
+              historyEntry
+                ? `${historyEntry.year}, ${formatRate(historyEntry.recyclingRate)}`
+                : undefined
+            }
+            className="history-slider"
+          />
+          <div className="rate-meta">
+            {historyEntry?.totalTonnes === undefined
+              ? "Generation unavailable"
+              : historyEntry.totalTonnes.toLocaleString() + "k tonnes/year"}
+          </div>
+          <p className="data-flag" aria-live="polite">
+            {entryFlags &&
+              `Eurostat flag for ${historyEntry?.year}: ${entryFlags}.`}
+          </p>
+          {breaks.length > 0 && (
+            <p className="history-breaks">
+              Breaks in series: {breaks.join(", ")}. Figures from a break year
+              onwards are not directly comparable with earlier years.
+            </p>
+          )}
         </div>
-        <Bar label="Plastic" value={selected.plasticRate} color="#5e2bff" />
+      )}
+
+      <div className="sidebar-materials">
+        <div className="materials-head">
+          <span className="section-label">By Material</span>
+          <span className="materials-meta">
+            {selected.materialYear === null
+              ? "Packaging data year unknown"
+              : `Packaging data year: ${selected.materialYear}`}
+            {" · "}
+            <DatasetLink
+              href={selected.packagingSourceUrl}
+              label="Packaging dataset"
+            />
+          </span>
+        </div>
+        <Bar label="Plastic" value={selected.plasticRate} color="#6ea8ff" />
         <Bar
           label="Paper & Cardboard"
           value={selected.paperRate}
-          color="#c04cfd"
+          color="#a9c9ff"
         />
-        <Bar label="Glass" value={selected.glassRate} color="#fc6dab" />
+        <Bar label="Glass" value={selected.glassRate} color="#e3efff" />
       </div>
 
-      <div
-        style={{
-          background: "rgba(94,43,255,0.06)",
-          border: "1px solid rgba(94,43,255,0.15)",
-          borderRadius: 8,
-          padding: "14px 14px",
-          marginTop: "auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: 8,
-        }}
-      >
-        <div
-          style={{
-            fontSize: 11,
-            color: "#1D1128",
-            textTransform: "uppercase",
-            letterSpacing: 2,
-          }}
-        >
-          Data Source
-        </div>
-        <a
-          href={selected.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            fontSize: 12,
-            color: "#1D1128",
-            lineHeight: 1.5,
-            textDecoration: "none",
-            wordBreak: "break-word",
-          }}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.textDecoration = "underline")
-          }
-          onMouseLeave={(e) => (e.currentTarget.style.textDecoration = "none")}
-        >
-          {selected.source} ↗
-        </a>
-        <div style={{ fontSize: 11, color: "#1D1128" }}>
-          Reference year:{" "}
-          <strong style={{ color: "#1D1128" }}>{selected.year}</strong>
-        </div>
+      <div className="sidebar-notes">
+        <div className="section-label">Source notes</div>
         {selected.sourceNote && (
-          <div
-            style={{
-              fontSize: 11,
-              color: "#1D1128",
-              lineHeight: 1.6,
-              borderTop: "1px solid rgba(94,43,255,0.12)",
-              paddingTop: 8,
-              marginTop: 2,
-            }}
-          >
-            {selected.sourceNote}
-          </div>
+          <p className="sidebar-notes-text">{selected.sourceNote}</p>
         )}
       </div>
     </div>

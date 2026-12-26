@@ -13,6 +13,7 @@ export interface GlobeArc {
   tonnes: number;
   recoveryTonnes: number;
   disposalTonnes: number;
+  notAllocatedTonnes: number;
   flowType: "recovery" | "disposal" | "mixed";
 }
 
@@ -21,8 +22,8 @@ export const WasteTradeSource = {
   "title": "Transboundary shipments of notified waste by partner, hazardousness and waste management operations",
   "url": "https://ec.europa.eu/eurostat/databrowser/view/env_wasship/default/table?lang=en",
   "year": 2024,
-  "retrieved": "2026-10-21",
-  "note": "Exports reported by the exporting country, hazardous and non-hazardous, in tonnes. Largest 40 flows between countries on the globe. Recovery/disposal when that operation is ≥ 75% of the flow, otherwise mixed."
+  "retrieved": "2026-12-26",
+  "note": "Exports reported by the exporting country, hazardous and non-hazardous, in tonnes. Largest 40 flows between countries on the globe. Recovery/disposal when that operation is ≥ 75% of the flow, otherwise mixed. Not allocated (TRT_NAL) is kept in the total and in notAllocatedTonnes."
 } as const;
 
 export const WasteTradeArcs: GlobeArc[] = [
@@ -35,9 +36,10 @@ export const WasteTradeArcs: GlobeArc[] = [
     "label": "BE → NL",
     "from": "BE",
     "to": "NL",
-    "tonnes": 3389180,
-    "recoveryTonnes": 3363056,
+    "tonnes": 3389168,
+    "recoveryTonnes": 3363044,
     "disposalTonnes": 14770,
+    "notAllocatedTonnes": 11354,
     "flowType": "recovery"
   },
   {
@@ -52,6 +54,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 2252937,
     "recoveryTonnes": 1941658,
     "disposalTonnes": 311279,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -66,6 +69,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 1727207,
     "recoveryTonnes": 1399247,
     "disposalTonnes": 327960,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -80,6 +84,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 1612359,
     "recoveryTonnes": 1609173,
     "disposalTonnes": 3185,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -94,6 +99,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 1130046,
     "recoveryTonnes": 1111875,
     "disposalTonnes": 18170,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -108,6 +114,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 1052168,
     "recoveryTonnes": 572296,
     "disposalTonnes": 479872,
+    "notAllocatedTonnes": 0,
     "flowType": "mixed"
   },
   {
@@ -122,6 +129,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 1018828,
     "recoveryTonnes": 1007445,
     "disposalTonnes": 11384,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -136,20 +144,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 915495,
     "recoveryTonnes": 898236,
     "disposalTonnes": 17259,
-    "flowType": "recovery"
-  },
-  {
-    "startLat": 46.23,
-    "startLng": 2.21,
-    "endLat": 50.5,
-    "endLng": 4.47,
-    "color": "#00ff88cc",
-    "label": "FR → BE",
-    "from": "FR",
-    "to": "BE",
-    "tonnes": 900006,
-    "recoveryTonnes": 873638,
-    "disposalTonnes": 26368,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -164,6 +159,22 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 781348,
     "recoveryTonnes": 779764,
     "disposalTonnes": 1584,
+    "notAllocatedTonnes": 0,
+    "flowType": "recovery"
+  },
+  {
+    "startLat": 46.23,
+    "startLng": 2.21,
+    "endLat": 50.5,
+    "endLng": 4.47,
+    "color": "#00ff88cc",
+    "label": "FR → BE",
+    "from": "FR",
+    "to": "BE",
+    "tonnes": 771619,
+    "recoveryTonnes": 745251,
+    "disposalTonnes": 26368,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -178,6 +189,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 623028,
     "recoveryTonnes": 474358,
     "disposalTonnes": 148670,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -192,6 +204,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 483272,
     "recoveryTonnes": 236126,
     "disposalTonnes": 247146,
+    "notAllocatedTonnes": 0,
     "flowType": "mixed"
   },
   {
@@ -206,6 +219,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 412007,
     "recoveryTonnes": 406129,
     "disposalTonnes": 5878,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -217,9 +231,10 @@ export const WasteTradeArcs: GlobeArc[] = [
     "label": "LU → DE",
     "from": "LU",
     "to": "DE",
-    "tonnes": 390713,
-    "recoveryTonnes": 183006,
-    "disposalTonnes": 207708,
+    "tonnes": 402139,
+    "recoveryTonnes": 164792,
+    "disposalTonnes": 237348,
+    "notAllocatedTonnes": 0,
     "flowType": "mixed"
   },
   {
@@ -234,6 +249,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 384842,
     "recoveryTonnes": 364903,
     "disposalTonnes": 19939,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -248,6 +264,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 384646,
     "recoveryTonnes": 371355,
     "disposalTonnes": 13291,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -262,6 +279,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 362187,
     "recoveryTonnes": 360857,
     "disposalTonnes": 1330,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -276,6 +294,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 344747,
     "recoveryTonnes": 344747,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -290,6 +309,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 325625,
     "recoveryTonnes": 325625,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -304,6 +324,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 311344,
     "recoveryTonnes": 311270,
     "disposalTonnes": 74,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -318,6 +339,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 297435,
     "recoveryTonnes": 292982,
     "disposalTonnes": 4452,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -332,6 +354,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 284858,
     "recoveryTonnes": 265083,
     "disposalTonnes": 19636,
+    "notAllocatedTonnes": 139,
     "flowType": "recovery"
   },
   {
@@ -346,6 +369,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 269696,
     "recoveryTonnes": 242404,
     "disposalTonnes": 23913,
+    "notAllocatedTonnes": 3379,
     "flowType": "recovery"
   },
   {
@@ -360,6 +384,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 257771,
     "recoveryTonnes": 253624,
     "disposalTonnes": 3473,
+    "notAllocatedTonnes": 674,
     "flowType": "recovery"
   },
   {
@@ -374,6 +399,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 253983,
     "recoveryTonnes": 253983,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -388,6 +414,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 230466,
     "recoveryTonnes": 213811,
     "disposalTonnes": 15518,
+    "notAllocatedTonnes": 1138,
     "flowType": "recovery"
   },
   {
@@ -402,6 +429,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 227445,
     "recoveryTonnes": 227445,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -416,6 +444,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 222907,
     "recoveryTonnes": 214108,
     "disposalTonnes": 8799,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -430,6 +459,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 220494,
     "recoveryTonnes": 188790,
     "disposalTonnes": 31704,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -444,6 +474,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 216158,
     "recoveryTonnes": 85517,
     "disposalTonnes": 130641,
+    "notAllocatedTonnes": 0,
     "flowType": "mixed"
   },
   {
@@ -458,6 +489,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 210855,
     "recoveryTonnes": 210855,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -472,6 +504,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 208776,
     "recoveryTonnes": 208776,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -486,6 +519,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 207852,
     "recoveryTonnes": 55031,
     "disposalTonnes": 152822,
+    "notAllocatedTonnes": 0,
     "flowType": "mixed"
   },
   {
@@ -500,6 +534,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 207410,
     "recoveryTonnes": 206472,
     "disposalTonnes": 938,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -514,6 +549,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 194086,
     "recoveryTonnes": 191533,
     "disposalTonnes": 2553,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -528,6 +564,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 188352,
     "recoveryTonnes": 188352,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -542,6 +579,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 177592,
     "recoveryTonnes": 177592,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -556,6 +594,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 175873,
     "recoveryTonnes": 175873,
     "disposalTonnes": 0,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -570,6 +609,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 164028,
     "recoveryTonnes": 163332,
     "disposalTonnes": 696,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   },
   {
@@ -584,6 +624,7 @@ export const WasteTradeArcs: GlobeArc[] = [
     "tonnes": 160773,
     "recoveryTonnes": 160633,
     "disposalTonnes": 140,
+    "notAllocatedTonnes": 0,
     "flowType": "recovery"
   }
 ];
