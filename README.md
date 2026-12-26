@@ -4,7 +4,7 @@ An interactive 3D globe visualising municipal waste recycling rates across 31 Eu
 
 **Live demo: [thypirate.github.io/europe-recycling](https://thypirate.github.io/europe-recycling/)**
 
-![recycling globe](https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExemNhdHBzYzhxN3VyNDN3cDQ5M282bmh0anN1ajl3Y2dnbDAxcHAzZiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/OcdBzXdTXBoAXWzV7N/giphy.gif)
+![The globe turns on Europe, waste shipments switch on, and the panel for Germany shows its recycling rate and history](docs/demo.gif)
 
 ## What you're looking at
 
