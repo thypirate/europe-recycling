@@ -1,8 +1,16 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Legend from "./components/Legend";
+import Compare from "./components/Compare";
 import GlobeErrorBoundary from "./components/GlobeErrorBoundary";
-import { recyclingData, formatRate, type CountryRecycling } from "./data/recycling";
+import {
+  recyclingData,
+  formatRate,
+  countryByCode,
+  parseCompareParam,
+  formatCompareParam,
+  type CountryRecycling,
+} from "./data/recycling";
 import { WasteTradeSource } from "./data/wasteTrade";
 
 const Globe = lazy(() => import("./components/Globe"));
@@ -20,6 +28,36 @@ export default function App() {
   const [selected, setSelected] = useState<CountryRecycling | null>(null);
   const [showGlobe, setShowGlobe] = useState(false);
   const [webgl] = useState(hasWebGL);
+  const [initialPair] = useState(() =>
+    parseCompareParam(new URLSearchParams(window.location.search).get("compare")),
+  );
+  const [pinned, setPinned] = useState<CountryRecycling | null>(() =>
+    initialPair ? countryByCode(initialPair[0]) : null,
+  );
+  const [second, setSecond] = useState<CountryRecycling | null>(() =>
+    initialPair ? countryByCode(initialPair[1]) : null,
+  );
+
+  // Keep the pair in the URL so the comparison can be shared.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (pinned && second) {
+      url.searchParams.set("compare", formatCompareParam(pinned, second));
+    } else {
+      url.searchParams.delete("compare");
+    }
+    window.history.replaceState(null, "", url);
+  }, [pinned, second]);
+
+  function togglePin(country: CountryRecycling) {
+    if (pinned?.code === country.code) {
+      setPinned(null);
+      setSecond(null);
+      return;
+    }
+    setPinned(country);
+    if (second?.code === country.code) setSecond(null);
+  }
 
   return (
     <main
@@ -70,6 +108,17 @@ export default function App() {
         )}
         <Legend />
       </section>
+      {pinned && (
+        <Compare
+          pinned={pinned}
+          second={second}
+          onSecond={setSecond}
+          onClear={() => {
+            setPinned(null);
+            setSecond(null);
+          }}
+        />
+      )}
       {webgl && showGlobe && (
         <section style={{ height: "80vh", position: "relative" }}>
           <GlobeErrorBoundary>
@@ -79,7 +128,12 @@ export default function App() {
           </GlobeErrorBoundary>
         </section>
       )}
-      <Sidebar selected={selected} onClose={() => setSelected(null)} />
+      <Sidebar
+        selected={selected}
+        onClose={() => setSelected(null)}
+        pinned={pinned?.code === selected?.code}
+        onPin={togglePin}
+      />
     </main>
   );
 }

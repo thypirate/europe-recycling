@@ -5,7 +5,11 @@ import {
   getColor,
   ranked,
   rankOf,
+  isTied,
   barWidth,
+  compareRates,
+  formatCompareParam,
+  parseCompareParam,
   countryByCode,
   recyclingData,
   noDataColor,
@@ -76,6 +80,16 @@ test("countries with equal rates share a rank", () => {
   }
 });
 
+test("a shared rank is marked as tied", () => {
+  const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
+  assert.equal(isTied(byCode.NL), true); // 57.0% with Luxembourg.
+  assert.equal(isTied(byCode.LU), true);
+  assert.equal(isTied(byCode.PT), true); // 25.7% with Malta.
+  assert.equal(isTied(byCode.MT), true);
+  assert.equal(isTied(byCode.DE), false);
+  assert.equal(isTied(byCode.LI), false);
+});
+
 test("bar widths stay inside the track while the printed value is kept", () => {
   assert.equal(barWidth(120.3), 100);
   assert.equal(barWidth(112), 100);
@@ -102,6 +116,33 @@ test("each dataset link matches the values and year it backs", () => {
   assert.match(countryByCode("CH")!.municipalSourceUrl!, /bafu\.admin\.ch/);
   assert.match(countryByCode("PT")!.municipalSourceUrl!, /env_wasmun/);
   assert.match(countryByCode("PT")!.packagingSourceUrl!, /env_waspacr/);
+});
+
+test("compare link keeps only two different known country codes", () => {
+  assert.deepEqual(parseCompareParam("PT,ES"), ["PT", "ES"]);
+  assert.deepEqual(parseCompareParam(" pt, es "), ["PT", "ES"]);
+  assert.equal(parseCompareParam(null), null);
+  assert.equal(parseCompareParam(""), null);
+  assert.equal(parseCompareParam("PT"), null);
+  assert.equal(parseCompareParam("PT,PT"), null);
+  assert.equal(parseCompareParam("PT,XX"), null);
+  assert.equal(parseCompareParam("PT,ES,DE"), null);
+  assert.equal(formatCompareParam(countryByCode("PT")!, countryByCode("ES")!), "PT,ES");
+});
+
+test("difference is shown only for the same year and both rates", () => {
+  const byCode = Object.fromEntries(recyclingData.map((c) => [c.code, c]));
+  const sameYear = compareRates(byCode.PT, byCode.ES); // Both 2024.
+  assert.equal(sameYear.reason, "same-year");
+  assert.equal(sameYear.difference, 16.8);
+  // 65.1 - 42.5 is 22.599999... in floating point; round once for display.
+  assert.equal(compareRates(byCode.DE, byCode.ES).difference, 22.6);
+  const otherYear = compareRates(byCode.PT, byCode.IT); // 2024 vs 2023.
+  assert.equal(otherYear.reason, "different-year");
+  assert.equal(otherYear.difference, null);
+  const missing = compareRates(byCode.PT, byCode.LI);
+  assert.equal(missing.reason, "missing-rate");
+  assert.equal(missing.difference, null);
 });
 
 test("country keys are unique and shipment totals descend", () => {

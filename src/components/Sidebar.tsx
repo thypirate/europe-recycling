@@ -1,15 +1,19 @@
+import { useEffect, useRef } from "react";
 import {
   type CountryRecycling,
   getColor,
   formatRate,
   ranked,
   rankOf,
+  isTied,
   barWidth,
 } from "../data/recycling";
 
 interface Props {
   selected: CountryRecycling | null;
   onClose: () => void;
+  pinned: boolean;
+  onPin: (country: CountryRecycling) => void;
 }
 
 function Bar({
@@ -87,18 +91,55 @@ function Rank({ country }: { country: CountryRecycling }) {
   return (
     <span style={{ color: "#1D1128", fontSize: 13 }}>
       Ranked <strong style={{ color: "#1D1128" }}>#{rank}</strong> of{" "}
-      {ranked.length} countries
+      {ranked.length} countries{isTied(country) ? " (tied)" : ""}
     </span>
   );
 }
 
-export default function Sidebar({ selected, onClose }: Props) {
+export default function Sidebar({ selected, onClose, pinned, onPin }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  const open = selected !== null;
+
+  // Move focus to the panel when it opens and return it to the control that
+  // opened it when it closes.
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      panelRef.current?.focus();
+    } else if (!open && wasOpen.current && openerRef.current) {
+      if (openerRef.current.isConnected) openerRef.current.focus();
+      openerRef.current = null;
+    }
+    wasOpen.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!selected) return null;
 
   const color = getColor(selected.recyclingRate);
 
   return (
     <div
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-label={`Country details: ${selected.country}`}
       style={{
         position: "fixed",
         top: 0,
@@ -155,6 +196,23 @@ export default function Sidebar({ selected, onClose }: Props) {
         <div style={{ marginTop: 4 }}>
           <Rank country={selected} />
         </div>
+        <button
+          type="button"
+          onClick={() => onPin(selected)}
+          aria-pressed={pinned}
+          style={{
+            marginTop: 10,
+            padding: "6px 10px",
+            fontSize: 12,
+            color: "#1D1128",
+            background: pinned ? "rgba(94,43,255,0.15)" : "transparent",
+            border: "1px solid rgba(94,43,255,0.35)",
+            borderRadius: 6,
+            cursor: "pointer",
+          }}
+        >
+          {pinned ? "Unpin country" : "Pin for comparison"}
+        </button>
       </div>
 
       <div

@@ -28,7 +28,7 @@ source, so its dot is grey, the tooltip says "No data" and the sidebar says
 Belgium, Czechia, Bulgaria and Switzerland have no packaging rates in the
 source. Their plastic, paper and glass values are `null` and the sidebar
 shows "No data" without a bar. If two countries have the same municipal
-rate, they share the same rank.
+rate, they share the same rank and the panel marks it "(tied)".
 
 Municipal data and packaging data can come from different years. The sidebar
 shows each year next to its own metric and values, with the dataset link for
@@ -45,6 +45,19 @@ The **Load 3D globe** button loads the 3D view on demand. The globe has
 when the browser asks for reduced motion. If the browser has no WebGL, the
 page says so and keeps the country list. If the globe fails to load, an error
 message replaces only the globe.
+
+Opening the country details panel moves focus into it. Escape or the close
+button closes the panel and returns focus to the control that opened it.
+
+### Compare two countries
+
+Choose a country from the list or the globe, then click **Pin for
+comparison** in its details panel. Choose a second country in the comparison
+panel. Both bars use the same 0–100% scale. The difference in percentage
+points is shown only when both municipal rates exist for the same year. When
+the years differ, or a rate is missing, the panel shows each rate and year
+and says why the difference is not shown. The pair is stored in the URL, for
+example `?compare=PT,ES`, so you can share the comparison.
 
 ### What about the arcs you say?
 

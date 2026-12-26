@@ -108,7 +108,16 @@ files:
 - `barWidth` caps the bar at 100% but `formatRate` still prints the reported
   number (120.3%).
 - `rankOf` gives equal rates a shared rank and skips the next rank
-  (1, 2, 2, 4). `Rank` uses it.
+  (1, 2, 2, 4), and `isTied` marks a shared rank with "(tied)". `Rank` uses
+  both.
+- `Sidebar.tsx` now behaves like a dialog panel: opening it moves focus to
+  the panel, closing it returns focus to the control that opened it (the
+  country list or globe button), and Escape closes it. The panel has
+  `role="dialog"`, an accessible name with the country, and `tabIndex={-1}`.
+  If the panel was opened by clicking a globe point, there is no focusable
+  opener, so closing leaves focus on the page body.
+- Focus handling uses a `wasOpen` ref so React StrictMode's double effect run
+  does not overwrite the stored opener with the panel itself.
 - `Globe.tsx` measures its container with `ResizeObserver`, uses the
   `GlobeMethods` type from `react-globe.gl`, pins the Earth image URLs to
   `three-globe@2.45.2` (the installed version), and centres the initial view
@@ -135,15 +144,67 @@ files:
 countries have `null` packaging values and no other country does, that
 material years are never after the municipal year, that equal rates share a
 rank, that bar widths stay at or below 100% while the printed value is
-unchanged, and that each dataset link matches the values and year it backs
-(including the BAFU link for Switzerland). A manual check in Chromium (Local browser, dev server) covered
+unchanged, that tied ranks are marked (Netherlands/Luxembourg,
+Portugal/Malta) and single ranks are not, and that each dataset link matches
+the values and year it backs (including the BAFU link for Switzerland).
+Focus handling was checked by hand in the browser (see section 4). A manual check in Chromium (Local browser, dev server) covered
 the country list, the Liechtenstein and Switzerland sidebars, the globe
 sizing (canvas matched its section), the pause and reset controls, and the
 WebGL-off message. The error boundary fallback for a failed chunk download
 was not triggered in the browser. Focus trapping and Escape to close the
 details panel are still open.
 
-## 4. Checks
+## 4. Compare two countries
+
+**Problem.** A visitor could see one country at a time. The guide's
+"first impressions" item asks for a comparison that answers a question such
+as "How do Portugal and Spain compare?", with the year check and a
+shareable link.
+
+**Change.**
+
+- `src/data/recycling.ts` adds `countryByCode`, `parseCompareParam`,
+  `formatCompareParam` and `compareRates`. `compareRates` returns the
+  absolute difference in percentage points (rounded once to one decimal)
+  only when both rates exist and both municipal years are equal. Otherwise
+  it returns `null` and a reason: `missing-rate` or `different-year`.
+- `Sidebar.tsx` adds a **Pin for comparison** button (it becomes **Unpin
+  country** when the country is pinned).
+- `Compare.tsx` is the comparison panel. It shows the pinned country, a
+  second-country list (the pinned country is not offered again), two bars on
+  the same 0–100% scale, and the difference sentence. When the years differ
+  or a rate is missing, it shows both rates with their years and says why no
+  difference is shown. **Clear comparison** removes the pin and the second
+  country.
+- `App.tsx` reads `?compare=PT,ES` on load and accepts the pair only when it
+  is two different known country codes. When both countries are chosen, it
+  writes the pair back with `history.replaceState`; when one is cleared, it
+  removes the parameter.
+
+**Why it is safe.**
+
+- The comparison reads the same `recyclingData` numbers as every other view
+  and draws no difference when the years differ.
+- An invalid or repeated URL value is ignored and the app opens with no
+  comparison.
+- The URL update replaces the current history entry, so it adds no back
+  button steps.
+
+**Test.** `tests/recycling.test.ts` checks the URL parser (valid, lower
+case, missing second code, repeated code, unknown code, three codes), the
+stored format, the 16.8 point Portugal–Spain difference, one-decimal
+rounding (65.1 − 42.5 = 22.6, not a floating-point tail), the different-year
+case, and the missing-rate case. A manual check in the dev server confirmed
+the `?compare=PT,ES` link (16.8 points, Spain higher), the different-year
+message (Portugal 2024 vs Italy 2023), pinning Italy in the sidebar and
+choosing Austria (1.3 points, Italy higher), the URL update on both changes,
+and that Clear comparison removes the parameter.
+
+A second browser check covered the details panel: choosing Netherlands moved
+focus to the dialog (text "Ranked #6 of 30 countries (tied)"), Escape closed
+it and returned focus to the country list, and the close button did the same.
+
+## 5. Checks
 
 ```bash
 npm test
@@ -151,12 +212,12 @@ npm run lint
 npm run build
 ```
 
-Result: 8 tests pass, lint passes, the build passes. The build reports a
-small entry file (about 67 kB gzipped) and a separate globe chunk (about
+Result: 11 tests pass, lint passes, the build passes. The build reports a
+small entry file (about 68 kB gzipped) and a separate globe chunk (about
 517 kB gzipped). Vite still warns that the globe chunk is larger than
 500 kB. These are build sizes; browser time was not measured.
 
-Not done from the review: the country comparison feature, historical
-timeline, waste trade explorer, 2D map, Vitest/Playwright, and an
-explanation for the Belgium–Netherlands shipment difference. Focus handling
-for the details panel (focus trap and Escape) is also still open.
+Not done from the review: the historical timeline, waste trade explorer,
+2D map, Vitest/Playwright, and an explanation for the
+Belgium–Netherlands shipment difference. A full focus trap (Tab stays inside
+the open details panel) is not implemented.

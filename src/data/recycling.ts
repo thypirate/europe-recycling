@@ -589,6 +589,15 @@ export function rankOf(country: CountryRecycling): number | null {
   return better + 1;
 }
 
+// True when another measured country has the same rate, so the shared rank
+// carries a note.
+export function isTied(country: CountryRecycling): boolean {
+  if (country.recyclingRate === null) return false;
+  return (
+    ranked.filter((c) => c.recyclingRate === country.recyclingRate).length > 1
+  );
+}
+
 // Bar width in percent, capped at 100 so a value above 100% (for example
 // Iceland paper at 120.3%) stays inside its track. The printed value is not
 // changed.
@@ -599,4 +608,43 @@ export function barWidth(rate: number | null): number {
 
 export function countryByCode(code: string): CountryRecycling | null {
   return recyclingData.find((c) => c.code === code) ?? null;
+}
+
+// Read the ?compare=PT,ES URL parameter. Return null when the value is not
+// two different known country codes.
+export function parseCompareParam(value: string | null): [string, string] | null {
+  if (!value) return null;
+  const parts = value.toUpperCase().split(",").map((p) => p.trim());
+  if (parts.length !== 2 || parts[0] === parts[1]) return null;
+  if (!parts.every((code) => countryByCode(code) !== null)) return null;
+  return [parts[0], parts[1]];
+}
+
+export function formatCompareParam(
+  a: CountryRecycling,
+  b: CountryRecycling,
+): string {
+  return `${a.code},${b.code}`;
+}
+
+export interface RateComparison {
+  // Absolute difference in percentage points, rounded once to one decimal.
+  // Null when the two rates cannot be compared.
+  difference: number | null;
+  reason: "same-year" | "different-year" | "missing-rate";
+}
+
+export function compareRates(
+  a: CountryRecycling,
+  b: CountryRecycling,
+): RateComparison {
+  if (a.recyclingRate === null || b.recyclingRate === null) {
+    return { difference: null, reason: "missing-rate" };
+  }
+  if (a.year !== b.year) {
+    return { difference: null, reason: "different-year" };
+  }
+  const difference =
+    Math.round(Math.abs(a.recyclingRate - b.recyclingRate) * 10) / 10;
+  return { difference, reason: "same-year" };
 }
