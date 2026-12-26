@@ -26,3 +26,6 @@ playwright-report
 *.njsproj
 *.sln
 *.sw?
+
+# Local notes for the next agent. Never commit this file.
+handoff.md
