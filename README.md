@@ -25,6 +25,9 @@ A missing rate is not a zero. Liechtenstein has no municipal rate in the
 source, so its dot is grey, the tooltip says "No data" and the sidebar says
 "Unranked". A rate of 0% would still be red and ranked.
 
+The ranking uses only the year that most countries report (2024). Romania and
+Switzerland have 2023 data, so the sidebar says that they are not ranked.
+
 Switzerland has no packaging rates in the Eurostat source. Its plastic,
 paper and glass values are `null` and the sidebar shows "No data" without a
 bar. If two countries have the same municipal rate, they share the same rank
@@ -41,8 +44,9 @@ data. Bar widths are capped at 100%, so a reported value above 100% would
 stay inside the track and keep its printed number.
 
 When a country has more than one year of municipal data, the details panel
-shows a small timeline slider for those years. Moving it shows that year's
-recycling rate and tonnage. The panel also shows Eurostat's status flags
+shows a small chart and a slider for those years. Moving the slider, or
+pointing at the chart, shows that year's recycling rate and tonnage. The chart
+line stops at missing years and at breaks in the data. The panel also shows Eurostat's status flags
 (break in time series, estimated, imputed, provisional) and lists the break
 years, because figures before and after a break are not directly comparable.
 For example, Poland goes from 40.9% in 2022 to 27.6% in 2023, but 2023 is a
@@ -124,8 +128,7 @@ npx tsx scripts/fetch-waste-trade.ts    # waste shipment arcs from env_wasship
 The checked-in data was rebuilt from the Eurostat tables on 26 December 2026
 with these scripts (`env_wasmun` updated 15 October 2026, `env_waspacr`
 updated 10 November 2026, `env_wasship` updated 19 November 2026).
-`npx tsx scripts/validate-datasets.ts` passes: 4573 structure checks, 0
-failures and 0 differences against the sources. The helper logic has offline
+`npx tsx scripts/validate-datasets.ts` passes: 0 failures and 0 differences against the sources. The helper logic has offline
 tests in `tests/scripts.test.ts`.
 
 The country outlines of the flat map in `src/data/europeMap.ts` are generated
@@ -161,10 +164,12 @@ the browser once with `npx playwright install chromium`.
 
 The pull request checks in `.github/workflows/check.yml` run tests, lint,
 build, then install Chromium and run `npm run test:e2e`. The deploy workflow
-stays on `main`.
+runs on `main`. It runs the same checks first and publishes only when they
+pass.
 
-The production build splits the app into a small entry bundle (~68 kB gzipped) and a separate globe chunk (~517 kB gzipped, mostly three.js) that loads only when the user opens the 3D view.
+The production build splits the app into a small entry bundle (~78 kB gzipped) and a separate globe chunk (~512 kB gzipped, mostly three.js) that loads only when the user opens the 3D view. The flat map (~40 kB gzipped) loads only without WebGL. All files, including the Earth images, come from the site itself.
 
 ## License
 
-Licensed under MIT
+Licensed under [MIT](LICENSE). The Earth images in `src/assets/` come from
+[three-globe](https://github.com/vasturiano/three-globe) (MIT).
